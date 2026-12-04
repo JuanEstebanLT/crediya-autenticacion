@@ -1,0 +1,630 @@
+{
+  "info": {
+    "name": "CrediYa Autenticación · HU-01",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Health Check",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Servicio UP\", () => pm.expect(pm.response.json().status).to.eql(\"UP\"));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/actuator/health"
+      }
+    },
+    {
+      "name": "Registro exitoso",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const id = pm.variables.replaceIn(\"{{$guid}}\");",
+              "pm.variables.set(\"testEmail\", id + \"@example.com\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"Usuario creado con el correo y salario enviados\", () => {",
+              "  const response = pm.response.json();",
+              "  const sent = JSON.parse(pm.variables.replaceIn(pm.request.body.raw));",
+              "  pm.expect(response.id_usuario).to.be.a(\"number\").and.to.be.above(0);",
+              "  pm.expect(response.correo_electronico).to.eql(sent.correo_electronico);",
+              "  pm.expect(response.salario_base).to.eql(sent.salario_base);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/usuarios",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombres\": \"Ana\",\n  \"apellidos\": \"Pérez\",\n  \"fecha_nacimiento\": \"1990-05-20\",\n  \"direccion\": \"Calle ficticia 1\",\n  \"telefono\": \"+573000000001\",\n  \"correo_electronico\": \"{{testEmail}}\",\n  \"salario_base\": 1500000.25\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Correo duplicado",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const id = pm.variables.replaceIn(\"{{$guid}}\");",
+              "pm.variables.set(\"testEmail\", id + \"@example.com\");",
+              "pm.sendRequest({",
+              "  url: pm.variables.get(\"baseUrl\") + \"/api/v1/usuarios\",",
+              "  method: \"POST\",",
+              "  header: {\"Content-Type\": \"application/json\"},",
+              "  body: {mode: \"raw\", raw: pm.variables.replaceIn(pm.request.body.raw)}",
+              "}, (error, seed) => {",
+              "  pm.test(\"La preparación registra el correo\", () => {",
+              "    pm.expect(error == null, \"La solicitud de preparación debe completarse\").to.eql(true);",
+              "    pm.expect(seed.code).to.eql(201);",
+              "  });",
+              "});"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+              "pm.test(\"Error de API controlado\", () => {",
+              "  const error = pm.response.json();",
+              "  pm.expect(error.status).to.eql(409);",
+              "  pm.expect(error.detail).to.include(\"ya está registrado\");",
+              "  pm.expect(error).not.to.have.property(\"trace\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/usuarios",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombres\": \"Ana\",\n  \"apellidos\": \"Pérez\",\n  \"fecha_nacimiento\": \"1990-05-20\",\n  \"direccion\": \"Calle ficticia 1\",\n  \"telefono\": \"+573000000001\",\n  \"correo_electronico\": \"{{testEmail}}\",\n  \"salario_base\": 1500000.25\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Correo inválido",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const id = pm.variables.replaceIn(\"{{$guid}}\");",
+              "pm.variables.set(\"testEmail\", id + \"@example.com\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"Error de API controlado\", () => {",
+              "  const error = pm.response.json();",
+              "  pm.expect(error.status).to.eql(400);",
+              "  pm.expect(error.detail).to.include(\"formato de correo\");",
+              "  pm.expect(error).not.to.have.property(\"trace\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/usuarios",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombres\": \"Ana\",\n  \"apellidos\": \"Pérez\",\n  \"fecha_nacimiento\": \"1990-05-20\",\n  \"direccion\": \"Calle ficticia 1\",\n  \"telefono\": \"+573000000001\",\n  \"correo_electronico\": \"correo-invalido\",\n  \"salario_base\": 1500000.25\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Nombre vacío",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const id = pm.variables.replaceIn(\"{{$guid}}\");",
+              "pm.variables.set(\"testEmail\", id + \"@example.com\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"Error de API controlado\", () => {",
+              "  const error = pm.response.json();",
+              "  pm.expect(error.status).to.eql(400);",
+              "  pm.expect(error.detail).to.include(\"nombres es obligatorio\");",
+              "  pm.expect(error).not.to.have.property(\"trace\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/usuarios",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombres\": \"\",\n  \"apellidos\": \"Pérez\",\n  \"fecha_nacimiento\": \"1990-05-20\",\n  \"direccion\": \"Calle ficticia 1\",\n  \"telefono\": \"+573000000001\",\n  \"correo_electronico\": \"{{testEmail}}\",\n  \"salario_base\": 1500000.25\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Apellido vacío",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const id = pm.variables.replaceIn(\"{{$guid}}\");",
+              "pm.variables.set(\"testEmail\", id + \"@example.com\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"Error de API controlado\", () => {",
+              "  const error = pm.response.json();",
+              "  pm.expect(error.status).to.eql(400);",
+              "  pm.expect(error.detail).to.include(\"apellidos es obligatorio\");",
+              "  pm.expect(error).not.to.have.property(\"trace\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/usuarios",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombres\": \"Ana\",\n  \"apellidos\": \"\",\n  \"fecha_nacimiento\": \"1990-05-20\",\n  \"direccion\": \"Calle ficticia 1\",\n  \"telefono\": \"+573000000001\",\n  \"correo_electronico\": \"{{testEmail}}\",\n  \"salario_base\": 1500000.25\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Salario nulo",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const id = pm.variables.replaceIn(\"{{$guid}}\");",
+              "pm.variables.set(\"testEmail\", id + \"@example.com\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"Error de API controlado\", () => {",
+              "  const error = pm.response.json();",
+              "  pm.expect(error.status).to.eql(400);",
+              "  pm.expect(error.detail).to.include(\"entre 0 y 15000000\");",
+              "  pm.expect(error).not.to.have.property(\"trace\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/usuarios",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombres\": \"Ana\",\n  \"apellidos\": \"Pérez\",\n  \"fecha_nacimiento\": \"1990-05-20\",\n  \"direccion\": \"Calle ficticia 1\",\n  \"telefono\": \"+573000000001\",\n  \"correo_electronico\": \"{{testEmail}}\",\n  \"salario_base\": null\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Salario negativo",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const id = pm.variables.replaceIn(\"{{$guid}}\");",
+              "pm.variables.set(\"testEmail\", id + \"@example.com\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"Error de API controlado\", () => {",
+              "  const error = pm.response.json();",
+              "  pm.expect(error.status).to.eql(400);",
+              "  pm.expect(error.detail).to.include(\"entre 0 y 15000000\");",
+              "  pm.expect(error).not.to.have.property(\"trace\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/usuarios",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombres\": \"Ana\",\n  \"apellidos\": \"Pérez\",\n  \"fecha_nacimiento\": \"1990-05-20\",\n  \"direccion\": \"Calle ficticia 1\",\n  \"telefono\": \"+573000000001\",\n  \"correo_electronico\": \"{{testEmail}}\",\n  \"salario_base\": -1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Salario superior al límite",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const id = pm.variables.replaceIn(\"{{$guid}}\");",
+              "pm.variables.set(\"testEmail\", id + \"@example.com\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"Error de API controlado\", () => {",
+              "  const error = pm.response.json();",
+              "  pm.expect(error.status).to.eql(400);",
+              "  pm.expect(error.detail).to.include(\"entre 0 y 15000000\");",
+              "  pm.expect(error).not.to.have.property(\"trace\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/usuarios",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombres\": \"Ana\",\n  \"apellidos\": \"Pérez\",\n  \"fecha_nacimiento\": \"1990-05-20\",\n  \"direccion\": \"Calle ficticia 1\",\n  \"telefono\": \"+573000000001\",\n  \"correo_electronico\": \"{{testEmail}}\",\n  \"salario_base\": 15000001\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Salario igual a cero",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const id = pm.variables.replaceIn(\"{{$guid}}\");",
+              "pm.variables.set(\"testEmail\", id + \"@example.com\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"Usuario creado con el correo y salario enviados\", () => {",
+              "  const response = pm.response.json();",
+              "  const sent = JSON.parse(pm.variables.replaceIn(pm.request.body.raw));",
+              "  pm.expect(response.id_usuario).to.be.a(\"number\").and.to.be.above(0);",
+              "  pm.expect(response.correo_electronico).to.eql(sent.correo_electronico);",
+              "  pm.expect(response.salario_base).to.eql(sent.salario_base);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/usuarios",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombres\": \"Ana\",\n  \"apellidos\": \"Pérez\",\n  \"fecha_nacimiento\": \"1990-05-20\",\n  \"direccion\": \"Calle ficticia 1\",\n  \"telefono\": \"+573000000001\",\n  \"correo_electronico\": \"{{testEmail}}\",\n  \"salario_base\": 0\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Salario igual a 15000000",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const id = pm.variables.replaceIn(\"{{$guid}}\");",
+              "pm.variables.set(\"testEmail\", id + \"@example.com\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"Usuario creado con el correo y salario enviados\", () => {",
+              "  const response = pm.response.json();",
+              "  const sent = JSON.parse(pm.variables.replaceIn(pm.request.body.raw));",
+              "  pm.expect(response.id_usuario).to.be.a(\"number\").and.to.be.above(0);",
+              "  pm.expect(response.correo_electronico).to.eql(sent.correo_electronico);",
+              "  pm.expect(response.salario_base).to.eql(sent.salario_base);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/usuarios",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombres\": \"Ana\",\n  \"apellidos\": \"Pérez\",\n  \"fecha_nacimiento\": \"1990-05-20\",\n  \"direccion\": \"Calle ficticia 1\",\n  \"telefono\": \"+573000000001\",\n  \"correo_electronico\": \"{{testEmail}}\",\n  \"salario_base\": 15000000\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Salario no numérico",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const id = pm.variables.replaceIn(\"{{$guid}}\");",
+              "pm.variables.set(\"testEmail\", id + \"@example.com\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"Error de API controlado\", () => {",
+              "  const error = pm.response.json();",
+              "  pm.expect(error.status).to.eql(400);",
+              "  pm.expect(error.detail).to.include(\"formato de un campo\");",
+              "  pm.expect(error).not.to.have.property(\"trace\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/usuarios",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombres\": \"Ana\",\n  \"apellidos\": \"Pérez\",\n  \"fecha_nacimiento\": \"1990-05-20\",\n  \"direccion\": \"Calle ficticia 1\",\n  \"telefono\": \"+573000000001\",\n  \"correo_electronico\": \"{{testEmail}}\",\n  \"salario_base\": \"1000\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "JSON inválido",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const id = pm.variables.replaceIn(\"{{$guid}}\");",
+              "pm.variables.set(\"testEmail\", id + \"@example.com\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"Error de API controlado\", () => {",
+              "  const error = pm.response.json();",
+              "  pm.expect(error.status).to.eql(400);",
+              "  pm.expect(error.detail).to.include(\"cuerpo JSON\");",
+              "  pm.expect(error).not.to.have.property(\"trace\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/usuarios",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"nombres\":",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    }
+  ]
+}

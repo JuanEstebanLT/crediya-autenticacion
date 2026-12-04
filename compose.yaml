@@ -1,0 +1,43 @@
+name: crediya-autenticacion
+
+services:
+  db:
+    image: postgres:17
+    command: ["postgres", "-c", "log_error_verbosity=terse", "-c", "log_min_error_statement=panic"]
+    environment:
+      POSTGRES_DB: crediya
+      POSTGRES_USER: crediya
+      POSTGRES_PASSWORD: "${DB_PASSWORD:?Configura DB_PASSWORD en .env o en la terminal}"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "crediya", "-d", "crediya"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+
+  app:
+    build:
+      context: ./applications/app-service/build/libs
+      dockerfile: ../../../../deployment/Dockerfile
+    environment:
+      SPRING_PROFILES_ACTIVE: postgres
+      SERVER_ADDRESS: 0.0.0.0
+      DB_URL: "jdbc:postgresql://db:5432/crediya?logServerErrorDetail=false"
+      DB_USER: crediya
+      LOGGING_LEVEL_CO_COM_CREDIYA_API: "${LOGGING_LEVEL_CO_COM_CREDIYA_API:-INFO}"
+      DB_PASSWORD: "${DB_PASSWORD:?Configura DB_PASSWORD en .env o en la terminal}"
+    ports:
+      - "127.0.0.1:${APP_PORT:-8080}:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/actuator/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+      start_period: 20s
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  postgres-data:

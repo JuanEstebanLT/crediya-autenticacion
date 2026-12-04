@@ -1,0 +1,6123 @@
+{
+  "collection": {
+    "item": [
+      {
+        "id": "6a2fe8e1-58ad-45e3-9372-7f979f80e35b",
+        "name": "Health Check",
+        "request": {
+          "url": {
+            "path": [
+              "actuator",
+              "health"
+            ],
+            "host": [
+              "{{baseUrl}}"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "method": "GET"
+        },
+        "response": [],
+        "event": [
+          {
+            "listen": "test",
+            "script": {
+              "id": "1be6686a-784f-4430-9b38-b2c98bbdea03",
+              "type": "text/javascript",
+              "exec": [
+                "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                "pm.test(\"Servicio UP\", () => pm.expect(pm.response.json().status).to.eql(\"UP\"));"
+              ],
+              "_lastExecutionId": "0af1732d-0949-4172-b68f-29deddb3647e"
+            }
+          }
+        ]
+      },
+      {
+        "id": "7bc74a32-4b20-441a-894a-192715fe4be5",
+        "name": "Registro exitoso",
+        "request": {
+          "url": {
+            "path": [
+              "api",
+              "v1",
+              "usuarios"
+            ],
+            "host": [
+              "{{baseUrl}}"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "method": "POST",
+          "body": {
+            "mode": "raw",
+            "raw": "{\n  \"nombres\": \"Ana\",\n  \"apellidos\": \"Pérez\",\n  \"fecha_nacimiento\": \"1990-05-20\",\n  \"direccion\": \"Calle ficticia 1\",\n  \"telefono\": \"+573000000001\",\n  \"correo_electronico\": \"{{testEmail}}\",\n  \"salario_base\": 1500000.25\n}",
+            "options": {
+              "raw": {
+                "language": "json"
+              }
+            }
+          }
+        },
+        "response": [],
+        "event": [
+          {
+            "listen": "prerequest",
+            "script": {
+              "id": "8d8706ae-9fae-47ad-9efe-6be694191729",
+              "type": "text/javascript",
+              "exec": [
+                "const id = pm.variables.replaceIn(\"{{$guid}}\");",
+                "pm.variables.set(\"testEmail\", id + \"@example.com\");"
+              ],
+              "_lastExecutionId": "5ab3b40c-e0cb-4388-9434-1c811b6b03c7"
+            }
+          },
+          {
+            "listen": "test",
+            "script": {
+              "id": "0b635a5c-08f8-48e7-9d37-dca1fb8fe55a",
+              "type": "text/javascript",
+              "exec": [
+                "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                "pm.test(\"Usuario creado con el correo y salario enviados\", () => {",
+                "  const response = pm.response.json();",
+                "  const sent = JSON.parse(pm.variables.replaceIn(pm.request.body.raw));",
+                "  pm.expect(response.id_usuario).to.be.a(\"number\").and.to.be.above(0);",
+                "  pm.expect(response.correo_electronico).to.eql(sent.correo_electronico);",
+                "  pm.expect(response.salario_base).to.eql(sent.salario_base);",
+                "});"
+              ],
+              "_lastExecutionId": "771160a5-7310-442e-968d-783ff78518c9"
+            }
+          }
+        ]
+      },
+      {
+        "id": "382205c2-bfeb-4e50-94c2-a3a0d28bc219",
+        "name": "Correo duplicado",
+        "request": {
+          "url": {
+            "path": [
+              "api",
+              "v1",
+              "usuarios"
+            ],
+            "host": [
+              "{{baseUrl}}"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "method": "POST",
+          "body": {
+            "mode": "raw",
+            "raw": "{\n  \"nombres\": \"Ana\",\n  \"apellidos\": \"Pérez\",\n  \"fecha_nacimiento\": \"1990-05-20\",\n  \"direccion\": \"Calle ficticia 1\",\n  \"telefono\": \"+573000000001\",\n  \"correo_electronico\": \"{{testEmail}}\",\n  \"salario_base\": 1500000.25\n}",
+            "options": {
+              "raw": {
+                "language": "json"
+              }
+            }
+          }
+        },
+        "response": [],
+        "event": [
+          {
+            "listen": "prerequest",
+            "script": {
+              "id": "651df45f-a0ed-4c2b-abb8-fdf57d3ac286",
+              "type": "text/javascript",
+              "exec": [
+                "const id = pm.variables.replaceIn(\"{{$guid}}\");",
+                "pm.variables.set(\"testEmail\", id + \"@example.com\");",
+                "pm.sendRequest({",
+                "  url: pm.variables.get(\"baseUrl\") + \"/api/v1/usuarios\",",
+                "  method: \"POST\",",
+                "  header: {\"Content-Type\": \"application/json\"},",
+                "  body: {mode: \"raw\", raw: pm.variables.replaceIn(pm.request.body.raw)}",
+                "}, (error, seed) => {",
+                "  pm.test(\"La preparación registra el correo\", () => {",
+                "    pm.expect(error == null, \"La solicitud de preparación debe completarse\").to.eql(true);",
+                "    pm.expect(seed.code).to.eql(201);",
+                "  });",
+                "});"
+              ],
+              "_lastExecutionId": "946cfd6d-4b0f-4ad3-9c0a-3e7ecd496b99"
+            }
+          },
+          {
+            "listen": "test",
+            "script": {
+              "id": "cece8e9a-630d-44e2-a828-c455b43a1c59",
+              "type": "text/javascript",
+              "exec": [
+                "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                "pm.test(\"Error de API controlado\", () => {",
+                "  const error = pm.response.json();",
+                "  pm.expect(error.status).to.eql(409);",
+                "  pm.expect(error.detail).to.include(\"ya está registrado\");",
+                "  pm.expect(error).not.to.have.property(\"trace\");",
+                "});"
+              ],
+              "_lastExecutionId": "47f67e03-9d36-4819-872b-bf78ab40ee84"
+            }
+          }
+        ]
+      },
+      {
+        "id": "e6201749-1f4b-4057-a596-eeb9b680feef",
+        "name": "Correo inválido",
+        "request": {
+          "url": {
+            "path": [
+              "api",
+              "v1",
+              "usuarios"
+            ],
+            "host": [
+              "{{baseUrl}}"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "method": "POST",
+          "body": {
+            "mode": "raw",
+            "raw": "{\n  \"nombres\": \"Ana\",\n  \"apellidos\": \"Pérez\",\n  \"fecha_nacimiento\": \"1990-05-20\",\n  \"direccion\": \"Calle ficticia 1\",\n  \"telefono\": \"+573000000001\",\n  \"correo_electronico\": \"correo-invalido\",\n  \"salario_base\": 1500000.25\n}",
+            "options": {
+              "raw": {
+                "language": "json"
+              }
+            }
+          }
+        },
+        "response": [],
+        "event": [
+          {
+            "listen": "prerequest",
+            "script": {
+              "id": "75c37a87-15e9-4ae3-8173-882d1d754407",
+              "type": "text/javascript",
+              "exec": [
+                "const id = pm.variables.replaceIn(\"{{$guid}}\");",
+                "pm.variables.set(\"testEmail\", id + \"@example.com\");"
+              ],
+              "_lastExecutionId": "af48b16b-8a5b-446c-9b6f-c6b22772c075"
+            }
+          },
+          {
+            "listen": "test",
+            "script": {
+              "id": "624c54ba-c8b6-402c-9eeb-13dc520ea61a",
+              "type": "text/javascript",
+              "exec": [
+                "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                "pm.test(\"Error de API controlado\", () => {",
+                "  const error = pm.response.json();",
+                "  pm.expect(error.status).to.eql(400);",
+                "  pm.expect(error.detail).to.include(\"formato de correo\");",
+                "  pm.expect(error).not.to.have.property(\"trace\");",
+                "});"
+              ],
+              "_lastExecutionId": "ae1f08c4-5d54-451e-8d5b-938fb30b82b7"
+            }
+          }
+        ]
+      },
+      {
+        "id": "3a394fba-16d4-4d59-849a-53256038a1c6",
+        "name": "Nombre vacío",
+        "request": {
+          "url": {
+            "path": [
+              "api",
+              "v1",
+              "usuarios"
+            ],
+            "host": [
+              "{{baseUrl}}"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "method": "POST",
+          "body": {
+            "mode": "raw",
+            "raw": "{\n  \"nombres\": \"\",\n  \"apellidos\": \"Pérez\",\n  \"fecha_nacimiento\": \"1990-05-20\",\n  \"direccion\": \"Calle ficticia 1\",\n  \"telefono\": \"+573000000001\",\n  \"correo_electronico\": \"{{testEmail}}\",\n  \"salario_base\": 1500000.25\n}",
+            "options": {
+              "raw": {
+                "language": "json"
+              }
+            }
+          }
+        },
+        "response": [],
+        "event": [
+          {
+            "listen": "prerequest",
+            "script": {
+              "id": "1f93b0f7-4261-4c59-80ef-9fe07c8e0702",
+              "type": "text/javascript",
+              "exec": [
+                "const id = pm.variables.replaceIn(\"{{$guid}}\");",
+                "pm.variables.set(\"testEmail\", id + \"@example.com\");"
+              ],
+              "_lastExecutionId": "196c31e4-5d30-4963-a9b9-08e87f6c8cd9"
+            }
+          },
+          {
+            "listen": "test",
+            "script": {
+              "id": "f9e73df1-8a04-4e9e-89aa-3a55e06f1e76",
+              "type": "text/javascript",
+              "exec": [
+                "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                "pm.test(\"Error de API controlado\", () => {",
+                "  const error = pm.response.json();",
+                "  pm.expect(error.status).to.eql(400);",
+                "  pm.expect(error.detail).to.include(\"nombres es obligatorio\");",
+                "  pm.expect(error).not.to.have.property(\"trace\");",
+                "});"
+              ],
+              "_lastExecutionId": "564b74a3-10bc-4c57-a7aa-7df1be43504a"
+            }
+          }
+        ]
+      },
+      {
+        "id": "e9a7d270-8f6e-47ce-b3fd-88fc54330b05",
+        "name": "Apellido vacío",
+        "request": {
+          "url": {
+            "path": [
+              "api",
+              "v1",
+              "usuarios"
+            ],
+            "host": [
+              "{{baseUrl}}"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "method": "POST",
+          "body": {
+            "mode": "raw",
+            "raw": "{\n  \"nombres\": \"Ana\",\n  \"apellidos\": \"\",\n  \"fecha_nacimiento\": \"1990-05-20\",\n  \"direccion\": \"Calle ficticia 1\",\n  \"telefono\": \"+573000000001\",\n  \"correo_electronico\": \"{{testEmail}}\",\n  \"salario_base\": 1500000.25\n}",
+            "options": {
+              "raw": {
+                "language": "json"
+              }
+            }
+          }
+        },
+        "response": [],
+        "event": [
+          {
+            "listen": "prerequest",
+            "script": {
+              "id": "a0386873-6543-4d08-8d09-d2ca6e81c50f",
+              "type": "text/javascript",
+              "exec": [
+                "const id = pm.variables.replaceIn(\"{{$guid}}\");",
+                "pm.variables.set(\"testEmail\", id + \"@example.com\");"
+              ],
+              "_lastExecutionId": "c93777b9-eaad-467f-82d1-676c8b9f926c"
+            }
+          },
+          {
+            "listen": "test",
+            "script": {
+              "id": "b1c96fc1-4db7-4e1e-9978-85ec7ffd80f6",
+              "type": "text/javascript",
+              "exec": [
+                "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                "pm.test(\"Error de API controlado\", () => {",
+                "  const error = pm.response.json();",
+                "  pm.expect(error.status).to.eql(400);",
+                "  pm.expect(error.detail).to.include(\"apellidos es obligatorio\");",
+                "  pm.expect(error).not.to.have.property(\"trace\");",
+                "});"
+              ],
+              "_lastExecutionId": "527b8270-447e-436b-8c6c-0aa4f3447ed3"
+            }
+          }
+        ]
+      },
+      {
+        "id": "673c53c2-a4c0-4a95-b795-9c53f2d76648",
+        "name": "Salario nulo",
+        "request": {
+          "url": {
+            "path": [
+              "api",
+              "v1",
+              "usuarios"
+            ],
+            "host": [
+              "{{baseUrl}}"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "method": "POST",
+          "body": {
+            "mode": "raw",
+            "raw": "{\n  \"nombres\": \"Ana\",\n  \"apellidos\": \"Pérez\",\n  \"fecha_nacimiento\": \"1990-05-20\",\n  \"direccion\": \"Calle ficticia 1\",\n  \"telefono\": \"+573000000001\",\n  \"correo_electronico\": \"{{testEmail}}\",\n  \"salario_base\": null\n}",
+            "options": {
+              "raw": {
+                "language": "json"
+              }
+            }
+          }
+        },
+        "response": [],
+        "event": [
+          {
+            "listen": "prerequest",
+            "script": {
+              "id": "8fb2a3c2-7538-499a-9721-26824cea5165",
+              "type": "text/javascript",
+              "exec": [
+                "const id = pm.variables.replaceIn(\"{{$guid}}\");",
+                "pm.variables.set(\"testEmail\", id + \"@example.com\");"
+              ],
+              "_lastExecutionId": "a9c24221-8215-46dc-8156-9ce6839484f4"
+            }
+          },
+          {
+            "listen": "test",
+            "script": {
+              "id": "40cdac54-7adb-4276-b722-b924a12bbfce",
+              "type": "text/javascript",
+              "exec": [
+                "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                "pm.test(\"Error de API controlado\", () => {",
+                "  const error = pm.response.json();",
+                "  pm.expect(error.status).to.eql(400);",
+                "  pm.expect(error.detail).to.include(\"entre 0 y 15000000\");",
+                "  pm.expect(error).not.to.have.property(\"trace\");",
+                "});"
+              ],
+              "_lastExecutionId": "8cb35b4b-a386-473d-ae47-48ddb33e5ab0"
+            }
+          }
+        ]
+      },
+      {
+        "id": "fff55dde-c6e7-4570-b606-2ee2b52b5ff0",
+        "name": "Salario negativo",
+        "request": {
+          "url": {
+            "path": [
+              "api",
+              "v1",
+              "usuarios"
+            ],
+            "host": [
+              "{{baseUrl}}"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "method": "POST",
+          "body": {
+            "mode": "raw",
+            "raw": "{\n  \"nombres\": \"Ana\",\n  \"apellidos\": \"Pérez\",\n  \"fecha_nacimiento\": \"1990-05-20\",\n  \"direccion\": \"Calle ficticia 1\",\n  \"telefono\": \"+573000000001\",\n  \"correo_electronico\": \"{{testEmail}}\",\n  \"salario_base\": -1\n}",
+            "options": {
+              "raw": {
+                "language": "json"
+              }
+            }
+          }
+        },
+        "response": [],
+        "event": [
+          {
+            "listen": "prerequest",
+            "script": {
+              "id": "4ca3c104-ff0c-4336-a0b6-7ab9449fb4c1",
+              "type": "text/javascript",
+              "exec": [
+                "const id = pm.variables.replaceIn(\"{{$guid}}\");",
+                "pm.variables.set(\"testEmail\", id + \"@example.com\");"
+              ],
+              "_lastExecutionId": "12c24ef6-5c49-49f0-a4ab-b38913ec5de5"
+            }
+          },
+          {
+            "listen": "test",
+            "script": {
+              "id": "b89305e8-84e7-4f2c-b762-a63de71753cc",
+              "type": "text/javascript",
+              "exec": [
+                "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                "pm.test(\"Error de API controlado\", () => {",
+                "  const error = pm.response.json();",
+                "  pm.expect(error.status).to.eql(400);",
+                "  pm.expect(error.detail).to.include(\"entre 0 y 15000000\");",
+                "  pm.expect(error).not.to.have.property(\"trace\");",
+                "});"
+              ],
+              "_lastExecutionId": "60801382-41da-4304-9e1d-b45a937423d4"
+            }
+          }
+        ]
+      },
+      {
+        "id": "05ae0ecc-cf31-4253-a0b0-44e36b2689ec",
+        "name": "Salario superior al límite",
+        "request": {
+          "url": {
+            "path": [
+              "api",
+              "v1",
+              "usuarios"
+            ],
+            "host": [
+              "{{baseUrl}}"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "method": "POST",
+          "body": {
+            "mode": "raw",
+            "raw": "{\n  \"nombres\": \"Ana\",\n  \"apellidos\": \"Pérez\",\n  \"fecha_nacimiento\": \"1990-05-20\",\n  \"direccion\": \"Calle ficticia 1\",\n  \"telefono\": \"+573000000001\",\n  \"correo_electronico\": \"{{testEmail}}\",\n  \"salario_base\": 15000001\n}",
+            "options": {
+              "raw": {
+                "language": "json"
+              }
+            }
+          }
+        },
+        "response": [],
+        "event": [
+          {
+            "listen": "prerequest",
+            "script": {
+              "id": "3335cda8-ddff-4578-baa0-47971dfa50b0",
+              "type": "text/javascript",
+              "exec": [
+                "const id = pm.variables.replaceIn(\"{{$guid}}\");",
+                "pm.variables.set(\"testEmail\", id + \"@example.com\");"
+              ],
+              "_lastExecutionId": "dfcfb80e-9605-4e3a-90e0-cfc330124774"
+            }
+          },
+          {
+            "listen": "test",
+            "script": {
+              "id": "182665f7-72df-42d8-b6cf-31c4a9d89c82",
+              "type": "text/javascript",
+              "exec": [
+                "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                "pm.test(\"Error de API controlado\", () => {",
+                "  const error = pm.response.json();",
+                "  pm.expect(error.status).to.eql(400);",
+                "  pm.expect(error.detail).to.include(\"entre 0 y 15000000\");",
+                "  pm.expect(error).not.to.have.property(\"trace\");",
+                "});"
+              ],
+              "_lastExecutionId": "97a79cc6-2fec-461b-b854-71e3bcc66279"
+            }
+          }
+        ]
+      },
+      {
+        "id": "ca0073e5-be36-40e3-b1f6-d92a6efad96f",
+        "name": "Salario igual a cero",
+        "request": {
+          "url": {
+            "path": [
+              "api",
+              "v1",
+              "usuarios"
+            ],
+            "host": [
+              "{{baseUrl}}"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "method": "POST",
+          "body": {
+            "mode": "raw",
+            "raw": "{\n  \"nombres\": \"Ana\",\n  \"apellidos\": \"Pérez\",\n  \"fecha_nacimiento\": \"1990-05-20\",\n  \"direccion\": \"Calle ficticia 1\",\n  \"telefono\": \"+573000000001\",\n  \"correo_electronico\": \"{{testEmail}}\",\n  \"salario_base\": 0\n}",
+            "options": {
+              "raw": {
+                "language": "json"
+              }
+            }
+          }
+        },
+        "response": [],
+        "event": [
+          {
+            "listen": "prerequest",
+            "script": {
+              "id": "b83dba9a-16e8-49fa-a8a5-9ba54511d67a",
+              "type": "text/javascript",
+              "exec": [
+                "const id = pm.variables.replaceIn(\"{{$guid}}\");",
+                "pm.variables.set(\"testEmail\", id + \"@example.com\");"
+              ],
+              "_lastExecutionId": "df8288e3-ee0f-4277-912f-ea0d2ce56b46"
+            }
+          },
+          {
+            "listen": "test",
+            "script": {
+              "id": "44a5cc75-39da-414e-9205-4ea608ae1d2f",
+              "type": "text/javascript",
+              "exec": [
+                "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                "pm.test(\"Usuario creado con el correo y salario enviados\", () => {",
+                "  const response = pm.response.json();",
+                "  const sent = JSON.parse(pm.variables.replaceIn(pm.request.body.raw));",
+                "  pm.expect(response.id_usuario).to.be.a(\"number\").and.to.be.above(0);",
+                "  pm.expect(response.correo_electronico).to.eql(sent.correo_electronico);",
+                "  pm.expect(response.salario_base).to.eql(sent.salario_base);",
+                "});"
+              ],
+              "_lastExecutionId": "385feb4c-fdd0-482a-97e1-fc313ebb2734"
+            }
+          }
+        ]
+      },
+      {
+        "id": "58ca4b7f-cd40-4931-b247-f37032e2603b",
+        "name": "Salario igual a 15000000",
+        "request": {
+          "url": {
+            "path": [
+              "api",
+              "v1",
+              "usuarios"
+            ],
+            "host": [
+              "{{baseUrl}}"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "method": "POST",
+          "body": {
+            "mode": "raw",
+            "raw": "{\n  \"nombres\": \"Ana\",\n  \"apellidos\": \"Pérez\",\n  \"fecha_nacimiento\": \"1990-05-20\",\n  \"direccion\": \"Calle ficticia 1\",\n  \"telefono\": \"+573000000001\",\n  \"correo_electronico\": \"{{testEmail}}\",\n  \"salario_base\": 15000000\n}",
+            "options": {
+              "raw": {
+                "language": "json"
+              }
+            }
+          }
+        },
+        "response": [],
+        "event": [
+          {
+            "listen": "prerequest",
+            "script": {
+              "id": "92d64f14-d9d7-418a-bd14-9c83ed234e1c",
+              "type": "text/javascript",
+              "exec": [
+                "const id = pm.variables.replaceIn(\"{{$guid}}\");",
+                "pm.variables.set(\"testEmail\", id + \"@example.com\");"
+              ],
+              "_lastExecutionId": "565f6929-5d3c-4a8f-bd3b-b0470d9cbc39"
+            }
+          },
+          {
+            "listen": "test",
+            "script": {
+              "id": "6f32f677-b8b0-40e7-a48d-34ac23b1d1c4",
+              "type": "text/javascript",
+              "exec": [
+                "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                "pm.test(\"Usuario creado con el correo y salario enviados\", () => {",
+                "  const response = pm.response.json();",
+                "  const sent = JSON.parse(pm.variables.replaceIn(pm.request.body.raw));",
+                "  pm.expect(response.id_usuario).to.be.a(\"number\").and.to.be.above(0);",
+                "  pm.expect(response.correo_electronico).to.eql(sent.correo_electronico);",
+                "  pm.expect(response.salario_base).to.eql(sent.salario_base);",
+                "});"
+              ],
+              "_lastExecutionId": "5a22eecf-08f9-4b9c-8c84-5dcb41fa1732"
+            }
+          }
+        ]
+      },
+      {
+        "id": "88b4286f-08de-4a92-80f5-5f8e6a512adb",
+        "name": "Salario no numérico",
+        "request": {
+          "url": {
+            "path": [
+              "api",
+              "v1",
+              "usuarios"
+            ],
+            "host": [
+              "{{baseUrl}}"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "method": "POST",
+          "body": {
+            "mode": "raw",
+            "raw": "{\n  \"nombres\": \"Ana\",\n  \"apellidos\": \"Pérez\",\n  \"fecha_nacimiento\": \"1990-05-20\",\n  \"direccion\": \"Calle ficticia 1\",\n  \"telefono\": \"+573000000001\",\n  \"correo_electronico\": \"{{testEmail}}\",\n  \"salario_base\": \"1000\"\n}",
+            "options": {
+              "raw": {
+                "language": "json"
+              }
+            }
+          }
+        },
+        "response": [],
+        "event": [
+          {
+            "listen": "prerequest",
+            "script": {
+              "id": "7d4899cc-b826-4825-b8e2-d1ed0a39d939",
+              "type": "text/javascript",
+              "exec": [
+                "const id = pm.variables.replaceIn(\"{{$guid}}\");",
+                "pm.variables.set(\"testEmail\", id + \"@example.com\");"
+              ],
+              "_lastExecutionId": "1072e44e-4153-4bf3-8c7b-b282260a5a3d"
+            }
+          },
+          {
+            "listen": "test",
+            "script": {
+              "id": "d29f1b83-660b-4025-ad25-5627eaa905b8",
+              "type": "text/javascript",
+              "exec": [
+                "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                "pm.test(\"Error de API controlado\", () => {",
+                "  const error = pm.response.json();",
+                "  pm.expect(error.status).to.eql(400);",
+                "  pm.expect(error.detail).to.include(\"formato de un campo\");",
+                "  pm.expect(error).not.to.have.property(\"trace\");",
+                "});"
+              ],
+              "_lastExecutionId": "b4fad29d-7fd3-4bbf-a174-1c90acf42ad2"
+            }
+          }
+        ]
+      },
+      {
+        "id": "ecb2c3e7-4abb-4911-8ae2-178c365d3144",
+        "name": "JSON inválido",
+        "request": {
+          "url": {
+            "path": [
+              "api",
+              "v1",
+              "usuarios"
+            ],
+            "host": [
+              "{{baseUrl}}"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "method": "POST",
+          "body": {
+            "mode": "raw",
+            "raw": "{\"nombres\":",
+            "options": {
+              "raw": {
+                "language": "json"
+              }
+            }
+          }
+        },
+        "response": [],
+        "event": [
+          {
+            "listen": "prerequest",
+            "script": {
+              "id": "96f398b9-9454-4397-8b9e-9e1c915efa3c",
+              "type": "text/javascript",
+              "exec": [
+                "const id = pm.variables.replaceIn(\"{{$guid}}\");",
+                "pm.variables.set(\"testEmail\", id + \"@example.com\");"
+              ],
+              "_lastExecutionId": "0e49d9ec-a9a6-4277-86ae-eb7fcca3afd9"
+            }
+          },
+          {
+            "listen": "test",
+            "script": {
+              "id": "16b9089d-5b52-4845-a6ab-88c802010aaa",
+              "type": "text/javascript",
+              "exec": [
+                "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                "pm.test(\"Error de API controlado\", () => {",
+                "  const error = pm.response.json();",
+                "  pm.expect(error.status).to.eql(400);",
+                "  pm.expect(error.detail).to.include(\"cuerpo JSON\");",
+                "  pm.expect(error).not.to.have.property(\"trace\");",
+                "});"
+              ],
+              "_lastExecutionId": "87cc78a6-6809-499f-9c94-fa8aab646b57"
+            }
+          }
+        ]
+      }
+    ],
+    "event": [],
+    "variable": [],
+    "info": {
+      "_postman_id": "db59f53d-84d4-4de9-829c-a91208a16564",
+      "name": "CrediYa Autenticación · HU-01",
+      "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    }
+  },
+  "environment": {
+    "_": {
+      "postman_variable_scope": "environment"
+    },
+    "id": "95af183d-f166-445f-a073-2529e79915f6",
+    "name": "CrediYa Local",
+    "values": [
+      {
+        "type": "any",
+        "value": "http://localhost:8080",
+        "key": "baseUrl"
+      }
+    ]
+  },
+  "globals": {
+    "id": "422adebe-510f-46a8-ba34-a3e251194edf",
+    "values": []
+  },
+  "run": {
+    "stats": {
+      "iterations": {
+        "total": 1,
+        "pending": 0,
+        "failed": 0
+      },
+      "items": {
+        "total": 13,
+        "pending": 0,
+        "failed": 0
+      },
+      "scripts": {
+        "total": 25,
+        "pending": 0,
+        "failed": 0
+      },
+      "prerequests": {
+        "total": 13,
+        "pending": 0,
+        "failed": 0
+      },
+      "requests": {
+        "total": 14,
+        "pending": 0,
+        "failed": 0
+      },
+      "tests": {
+        "total": 13,
+        "pending": 0,
+        "failed": 0
+      },
+      "assertions": {
+        "total": 27,
+        "pending": 0,
+        "failed": 0
+      },
+      "testScripts": {
+        "total": 13,
+        "pending": 0,
+        "failed": 0
+      },
+      "prerequestScripts": {
+        "total": 12,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    "timings": {
+      "responseAverage": 16.5,
+      "responseMin": 8,
+      "responseMax": 61,
+      "responseSd": 12.938039153707066,
+      "dnsAverage": 0,
+      "dnsMin": 0,
+      "dnsMax": 0,
+      "dnsSd": 0,
+      "firstByteAverage": 0,
+      "firstByteMin": 0,
+      "firstByteMax": 0,
+      "firstByteSd": 0,
+      "started": 1796361985941,
+      "completed": 1796361986543
+    },
+    "executions": [
+      {
+        "cursor": {
+          "position": 0,
+          "iteration": 0,
+          "length": 13,
+          "cycles": 1,
+          "empty": false,
+          "eof": false,
+          "bof": true,
+          "cr": false,
+          "ref": "52aadb4a-b925-4c77-8d78-3390259bd9d1",
+          "httpRequestId": "8fe7d823-6618-48f0-9534-a956968f0c50"
+        },
+        "item": {
+          "id": "6a2fe8e1-58ad-45e3-9372-7f979f80e35b",
+          "name": "Health Check",
+          "request": {
+            "url": {
+              "path": [
+                "actuator",
+                "health"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "method": "GET"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "1be6686a-784f-4430-9b38-b2c98bbdea03",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Servicio UP\", () => pm.expect(pm.response.json().status).to.eql(\"UP\"));"
+                ],
+                "_lastExecutionId": "0af1732d-0949-4172-b68f-29deddb3647e"
+              }
+            }
+          ]
+        },
+        "request": {
+          "url": {
+            "protocol": "http",
+            "port": "8080",
+            "path": [
+              "actuator",
+              "health"
+            ],
+            "host": [
+              "localhost"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "header": [
+            {
+              "key": "User-Agent",
+              "value": "PostmanRuntime/7.39.1",
+              "system": true
+            },
+            {
+              "key": "Accept",
+              "value": "*/*",
+              "system": true
+            },
+            {
+              "key": "Cache-Control",
+              "value": "no-cache",
+              "system": true
+            },
+            {
+              "key": "Host",
+              "value": "localhost:8080",
+              "system": true
+            },
+            {
+              "key": "Accept-Encoding",
+              "value": "gzip, deflate, br",
+              "system": true
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive",
+              "system": true
+            }
+          ],
+          "method": "GET"
+        },
+        "response": {
+          "id": "e21a0105-a776-406a-89b1-6125486b76aa",
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Vary",
+              "value": "Origin"
+            },
+            {
+              "key": "Vary",
+              "value": "Access-Control-Request-Method"
+            },
+            {
+              "key": "Vary",
+              "value": "Access-Control-Request-Headers"
+            },
+            {
+              "key": "Content-Security-Policy",
+              "value": "default-src 'self'; frame-ancestors 'self'; form-action 'self'"
+            },
+            {
+              "key": "Strict-Transport-Security",
+              "value": "max-age=31536000; includeSubDomains; preload"
+            },
+            {
+              "key": "X-Content-Type-Options",
+              "value": "nosniff"
+            },
+            {
+              "key": "Server",
+              "value": ""
+            },
+            {
+              "key": "Cache-Control",
+              "value": "no-store"
+            },
+            {
+              "key": "Pragma",
+              "value": "no-cache"
+            },
+            {
+              "key": "Referrer-Policy",
+              "value": "strict-origin-when-cross-origin"
+            },
+            {
+              "key": "Content-Type",
+              "value": "application/vnd.spring-boot.actuator.v3+json"
+            },
+            {
+              "key": "Transfer-Encoding",
+              "value": "chunked"
+            },
+            {
+              "key": "Date",
+              "value": "Fri, 04 Dec 2026 05:26:26 GMT"
+            },
+            {
+              "key": "Keep-Alive",
+              "value": "timeout=60"
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive"
+            }
+          ],
+          "stream": {
+            "type": "Buffer",
+            "data": [
+              123,
+              34,
+              103,
+              114,
+              111,
+              117,
+              112,
+              115,
+              34,
+              58,
+              91,
+              34,
+              108,
+              105,
+              118,
+              101,
+              110,
+              101,
+              115,
+              115,
+              34,
+              44,
+              34,
+              114,
+              101,
+              97,
+              100,
+              105,
+              110,
+              101,
+              115,
+              115,
+              34,
+              93,
+              44,
+              34,
+              115,
+              116,
+              97,
+              116,
+              117,
+              115,
+              34,
+              58,
+              34,
+              85,
+              80,
+              34,
+              125
+            ]
+          },
+          "cookie": [],
+          "responseTime": 61,
+          "responseSize": 49
+        },
+        "id": "6a2fe8e1-58ad-45e3-9372-7f979f80e35b",
+        "assertions": [
+          {
+            "assertion": "HTTP 200",
+            "skipped": false
+          },
+          {
+            "assertion": "Servicio UP",
+            "skipped": false
+          }
+        ]
+      },
+      {
+        "cursor": {
+          "ref": "4113ec34-6b3d-4f8b-a3ac-d2ba757eb7d2",
+          "length": 13,
+          "cycles": 1,
+          "position": 1,
+          "iteration": 0,
+          "httpRequestId": "4f2daa39-cc0c-4b56-a092-e3bec7c57f73"
+        },
+        "item": {
+          "id": "7bc74a32-4b20-441a-894a-192715fe4be5",
+          "name": "Registro exitoso",
+          "request": {
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "usuarios"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombres\": \"Ana\",\n  \"apellidos\": \"Pérez\",\n  \"fecha_nacimiento\": \"1990-05-20\",\n  \"direccion\": \"Calle ficticia 1\",\n  \"telefono\": \"+573000000001\",\n  \"correo_electronico\": \"{{testEmail}}\",\n  \"salario_base\": 1500000.25\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "id": "8d8706ae-9fae-47ad-9efe-6be694191729",
+                "type": "text/javascript",
+                "exec": [
+                  "const id = pm.variables.replaceIn(\"{{$guid}}\");",
+                  "pm.variables.set(\"testEmail\", id + \"@example.com\");"
+                ],
+                "_lastExecutionId": "5ab3b40c-e0cb-4388-9434-1c811b6b03c7"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "id": "0b635a5c-08f8-48e7-9d37-dca1fb8fe55a",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Usuario creado con el correo y salario enviados\", () => {",
+                  "  const response = pm.response.json();",
+                  "  const sent = JSON.parse(pm.variables.replaceIn(pm.request.body.raw));",
+                  "  pm.expect(response.id_usuario).to.be.a(\"number\").and.to.be.above(0);",
+                  "  pm.expect(response.correo_electronico).to.eql(sent.correo_electronico);",
+                  "  pm.expect(response.salario_base).to.eql(sent.salario_base);",
+                  "});"
+                ],
+                "_lastExecutionId": "771160a5-7310-442e-968d-783ff78518c9"
+              }
+            }
+          ]
+        },
+        "request": {
+          "url": {
+            "protocol": "http",
+            "port": "8080",
+            "path": [
+              "api",
+              "v1",
+              "usuarios"
+            ],
+            "host": [
+              "localhost"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "key": "User-Agent",
+              "value": "PostmanRuntime/7.39.1",
+              "system": true
+            },
+            {
+              "key": "Accept",
+              "value": "*/*",
+              "system": true
+            },
+            {
+              "key": "Cache-Control",
+              "value": "no-cache",
+              "system": true
+            },
+            {
+              "key": "Host",
+              "value": "localhost:8080",
+              "system": true
+            },
+            {
+              "key": "Accept-Encoding",
+              "value": "gzip, deflate, br",
+              "system": true
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive",
+              "system": true
+            },
+            {
+              "key": "Content-Length",
+              "value": "255",
+              "system": true
+            }
+          ],
+          "method": "POST",
+          "body": {
+            "mode": "raw",
+            "raw": "{\n  \"nombres\": \"Ana\",\n  \"apellidos\": \"Pérez\",\n  \"fecha_nacimiento\": \"1990-05-20\",\n  \"direccion\": \"Calle ficticia 1\",\n  \"telefono\": \"+573000000001\",\n  \"correo_electronico\": \"c248fbc1-129f-4a8b-94a8-e973aac8076f@example.com\",\n  \"salario_base\": 1500000.25\n}",
+            "options": {
+              "raw": {
+                "language": "json"
+              }
+            }
+          }
+        },
+        "response": {
+          "id": "70b34008-1feb-48db-a88a-14f878a53f15",
+          "status": "Created",
+          "code": 201,
+          "header": [
+            {
+              "key": "Vary",
+              "value": "Origin"
+            },
+            {
+              "key": "Vary",
+              "value": "Access-Control-Request-Method"
+            },
+            {
+              "key": "Vary",
+              "value": "Access-Control-Request-Headers"
+            },
+            {
+              "key": "Content-Security-Policy",
+              "value": "default-src 'self'; frame-ancestors 'self'; form-action 'self'"
+            },
+            {
+              "key": "Strict-Transport-Security",
+              "value": "max-age=31536000; includeSubDomains; preload"
+            },
+            {
+              "key": "X-Content-Type-Options",
+              "value": "nosniff"
+            },
+            {
+              "key": "Server",
+              "value": ""
+            },
+            {
+              "key": "Cache-Control",
+              "value": "no-store"
+            },
+            {
+              "key": "Pragma",
+              "value": "no-cache"
+            },
+            {
+              "key": "Referrer-Policy",
+              "value": "strict-origin-when-cross-origin"
+            },
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "key": "Content-Length",
+              "value": "242"
+            },
+            {
+              "key": "Date",
+              "value": "Fri, 04 Dec 2026 05:26:26 GMT"
+            },
+            {
+              "key": "Keep-Alive",
+              "value": "timeout=60"
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive"
+            }
+          ],
+          "stream": {
+            "type": "Buffer",
+            "data": [
+              123,
+              34,
+              105,
+              100,
+              95,
+              117,
+              115,
+              117,
+              97,
+              114,
+              105,
+              111,
+              34,
+              58,
+              49,
+              56,
+              44,
+              34,
+              110,
+              111,
+              109,
+              98,
+              114,
+              101,
+              115,
+              34,
+              58,
+              34,
+              65,
+              110,
+              97,
+              34,
+              44,
+              34,
+              97,
+              112,
+              101,
+              108,
+              108,
+              105,
+              100,
+              111,
+              115,
+              34,
+              58,
+              34,
+              80,
+              195,
+              169,
+              114,
+              101,
+              122,
+              34,
+              44,
+              34,
+              102,
+              101,
+              99,
+              104,
+              97,
+              95,
+              110,
+              97,
+              99,
+              105,
+              109,
+              105,
+              101,
+              110,
+              116,
+              111,
+              34,
+              58,
+              34,
+              49,
+              57,
+              57,
+              48,
+              45,
+              48,
+              53,
+              45,
+              50,
+              48,
+              34,
+              44,
+              34,
+              100,
+              105,
+              114,
+              101,
+              99,
+              99,
+              105,
+              111,
+              110,
+              34,
+              58,
+              34,
+              67,
+              97,
+              108,
+              108,
+              101,
+              32,
+              102,
+              105,
+              99,
+              116,
+              105,
+              99,
+              105,
+              97,
+              32,
+              49,
+              34,
+              44,
+              34,
+              116,
+              101,
+              108,
+              101,
+              102,
+              111,
+              110,
+              111,
+              34,
+              58,
+              34,
+              43,
+              53,
+              55,
+              51,
+              48,
+              48,
+              48,
+              48,
+              48,
+              48,
+              48,
+              48,
+              49,
+              34,
+              44,
+              34,
+              99,
+              111,
+              114,
+              114,
+              101,
+              111,
+              95,
+              101,
+              108,
+              101,
+              99,
+              116,
+              114,
+              111,
+              110,
+              105,
+              99,
+              111,
+              34,
+              58,
+              34,
+              99,
+              50,
+              52,
+              56,
+              102,
+              98,
+              99,
+              49,
+              45,
+              49,
+              50,
+              57,
+              102,
+              45,
+              52,
+              97,
+              56,
+              98,
+              45,
+              57,
+              52,
+              97,
+              56,
+              45,
+              101,
+              57,
+              55,
+              51,
+              97,
+              97,
+              99,
+              56,
+              48,
+              55,
+              54,
+              102,
+              64,
+              101,
+              120,
+              97,
+              109,
+              112,
+              108,
+              101,
+              46,
+              99,
+              111,
+              109,
+              34,
+              44,
+              34,
+              115,
+              97,
+              108,
+              97,
+              114,
+              105,
+              111,
+              95,
+              98,
+              97,
+              115,
+              101,
+              34,
+              58,
+              49,
+              53,
+              48,
+              48,
+              48,
+              48,
+              48,
+              46,
+              50,
+              53,
+              125
+            ]
+          },
+          "cookie": [],
+          "responseTime": 16,
+          "responseSize": 242
+        },
+        "id": "7bc74a32-4b20-441a-894a-192715fe4be5",
+        "assertions": [
+          {
+            "assertion": "HTTP 201",
+            "skipped": false
+          },
+          {
+            "assertion": "Usuario creado con el correo y salario enviados",
+            "skipped": false
+          }
+        ]
+      },
+      {
+        "cursor": {
+          "ref": "acdfffc1-b1ad-46d6-b207-018e33f63144",
+          "length": 13,
+          "cycles": 1,
+          "position": 2,
+          "iteration": 0,
+          "httpRequestId": "b71d54a1-5281-4a5b-a012-7dfe6baf03b9"
+        },
+        "item": {
+          "id": "382205c2-bfeb-4e50-94c2-a3a0d28bc219",
+          "name": "Correo duplicado",
+          "request": {
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "usuarios"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombres\": \"Ana\",\n  \"apellidos\": \"Pérez\",\n  \"fecha_nacimiento\": \"1990-05-20\",\n  \"direccion\": \"Calle ficticia 1\",\n  \"telefono\": \"+573000000001\",\n  \"correo_electronico\": \"{{testEmail}}\",\n  \"salario_base\": 1500000.25\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "id": "651df45f-a0ed-4c2b-abb8-fdf57d3ac286",
+                "type": "text/javascript",
+                "exec": [
+                  "const id = pm.variables.replaceIn(\"{{$guid}}\");",
+                  "pm.variables.set(\"testEmail\", id + \"@example.com\");",
+                  "pm.sendRequest({",
+                  "  url: pm.variables.get(\"baseUrl\") + \"/api/v1/usuarios\",",
+                  "  method: \"POST\",",
+                  "  header: {\"Content-Type\": \"application/json\"},",
+                  "  body: {mode: \"raw\", raw: pm.variables.replaceIn(pm.request.body.raw)}",
+                  "}, (error, seed) => {",
+                  "  pm.test(\"La preparación registra el correo\", () => {",
+                  "    pm.expect(error == null, \"La solicitud de preparación debe completarse\").to.eql(true);",
+                  "    pm.expect(seed.code).to.eql(201);",
+                  "  });",
+                  "});"
+                ],
+                "_lastExecutionId": "946cfd6d-4b0f-4ad3-9c0a-3e7ecd496b99"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "id": "cece8e9a-630d-44e2-a828-c455b43a1c59",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Error de API controlado\", () => {",
+                  "  const error = pm.response.json();",
+                  "  pm.expect(error.status).to.eql(409);",
+                  "  pm.expect(error.detail).to.include(\"ya está registrado\");",
+                  "  pm.expect(error).not.to.have.property(\"trace\");",
+                  "});"
+                ],
+                "_lastExecutionId": "47f67e03-9d36-4819-872b-bf78ab40ee84"
+              }
+            }
+          ]
+        },
+        "request": {
+          "url": {
+            "protocol": "http",
+            "port": "8080",
+            "path": [
+              "api",
+              "v1",
+              "usuarios"
+            ],
+            "host": [
+              "localhost"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "key": "User-Agent",
+              "value": "PostmanRuntime/7.39.1",
+              "system": true
+            },
+            {
+              "key": "Accept",
+              "value": "*/*",
+              "system": true
+            },
+            {
+              "key": "Cache-Control",
+              "value": "no-cache",
+              "system": true
+            },
+            {
+              "key": "Host",
+              "value": "localhost:8080",
+              "system": true
+            },
+            {
+              "key": "Accept-Encoding",
+              "value": "gzip, deflate, br",
+              "system": true
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive",
+              "system": true
+            },
+            {
+              "key": "Content-Length",
+              "value": "255",
+              "system": true
+            }
+          ],
+          "method": "POST",
+          "body": {
+            "mode": "raw",
+            "raw": "{\n  \"nombres\": \"Ana\",\n  \"apellidos\": \"Pérez\",\n  \"fecha_nacimiento\": \"1990-05-20\",\n  \"direccion\": \"Calle ficticia 1\",\n  \"telefono\": \"+573000000001\",\n  \"correo_electronico\": \"6a16370a-299a-4f44-b6ff-2257de44572a@example.com\",\n  \"salario_base\": 1500000.25\n}",
+            "options": {
+              "raw": {
+                "language": "json"
+              }
+            }
+          }
+        },
+        "response": {
+          "id": "2443b376-e046-4f93-adec-6fe109fa5535",
+          "status": "Conflict",
+          "code": 409,
+          "header": [
+            {
+              "key": "Vary",
+              "value": "Origin"
+            },
+            {
+              "key": "Vary",
+              "value": "Access-Control-Request-Method"
+            },
+            {
+              "key": "Vary",
+              "value": "Access-Control-Request-Headers"
+            },
+            {
+              "key": "Content-Security-Policy",
+              "value": "default-src 'self'; frame-ancestors 'self'; form-action 'self'"
+            },
+            {
+              "key": "Strict-Transport-Security",
+              "value": "max-age=31536000; includeSubDomains; preload"
+            },
+            {
+              "key": "X-Content-Type-Options",
+              "value": "nosniff"
+            },
+            {
+              "key": "Server",
+              "value": ""
+            },
+            {
+              "key": "Cache-Control",
+              "value": "no-store"
+            },
+            {
+              "key": "Pragma",
+              "value": "no-cache"
+            },
+            {
+              "key": "Referrer-Policy",
+              "value": "strict-origin-when-cross-origin"
+            },
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            },
+            {
+              "key": "Transfer-Encoding",
+              "value": "chunked"
+            },
+            {
+              "key": "Date",
+              "value": "Fri, 04 Dec 2026 05:26:26 GMT"
+            },
+            {
+              "key": "Keep-Alive",
+              "value": "timeout=60"
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive"
+            }
+          ],
+          "stream": {
+            "type": "Buffer",
+            "data": [
+              123,
+              34,
+              100,
+              101,
+              116,
+              97,
+              105,
+              108,
+              34,
+              58,
+              34,
+              69,
+              108,
+              32,
+              99,
+              111,
+              114,
+              114,
+              101,
+              111,
+              32,
+              101,
+              108,
+              101,
+              99,
+              116,
+              114,
+              195,
+              179,
+              110,
+              105,
+              99,
+              111,
+              32,
+              121,
+              97,
+              32,
+              101,
+              115,
+              116,
+              195,
+              161,
+              32,
+              114,
+              101,
+              103,
+              105,
+              115,
+              116,
+              114,
+              97,
+              100,
+              111,
+              34,
+              44,
+              34,
+              105,
+              110,
+              115,
+              116,
+              97,
+              110,
+              99,
+              101,
+              34,
+              58,
+              34,
+              47,
+              97,
+              112,
+              105,
+              47,
+              118,
+              49,
+              47,
+              117,
+              115,
+              117,
+              97,
+              114,
+              105,
+              111,
+              115,
+              34,
+              44,
+              34,
+              115,
+              116,
+              97,
+              116,
+              117,
+              115,
+              34,
+              58,
+              52,
+              48,
+              57,
+              44,
+              34,
+              116,
+              105,
+              116,
+              108,
+              101,
+              34,
+              58,
+              34,
+              67,
+              111,
+              110,
+              102,
+              108,
+              105,
+              99,
+              116,
+              34,
+              125
+            ]
+          },
+          "cookie": [],
+          "responseTime": 12,
+          "responseSize": 117
+        },
+        "id": "382205c2-bfeb-4e50-94c2-a3a0d28bc219",
+        "assertions": [
+          {
+            "assertion": "La preparación registra el correo",
+            "skipped": false
+          },
+          {
+            "assertion": "HTTP 409",
+            "skipped": false
+          },
+          {
+            "assertion": "Error de API controlado",
+            "skipped": false
+          }
+        ]
+      },
+      {
+        "cursor": {
+          "ref": "acdfffc1-b1ad-46d6-b207-018e33f63144",
+          "length": 13,
+          "cycles": 1,
+          "position": 2,
+          "iteration": 0,
+          "httpRequestId": "b71d54a1-5281-4a5b-a012-7dfe6baf03b9"
+        },
+        "item": {
+          "id": "382205c2-bfeb-4e50-94c2-a3a0d28bc219",
+          "name": "Correo duplicado",
+          "request": {
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "usuarios"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombres\": \"Ana\",\n  \"apellidos\": \"Pérez\",\n  \"fecha_nacimiento\": \"1990-05-20\",\n  \"direccion\": \"Calle ficticia 1\",\n  \"telefono\": \"+573000000001\",\n  \"correo_electronico\": \"{{testEmail}}\",\n  \"salario_base\": 1500000.25\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "id": "651df45f-a0ed-4c2b-abb8-fdf57d3ac286",
+                "type": "text/javascript",
+                "exec": [
+                  "const id = pm.variables.replaceIn(\"{{$guid}}\");",
+                  "pm.variables.set(\"testEmail\", id + \"@example.com\");",
+                  "pm.sendRequest({",
+                  "  url: pm.variables.get(\"baseUrl\") + \"/api/v1/usuarios\",",
+                  "  method: \"POST\",",
+                  "  header: {\"Content-Type\": \"application/json\"},",
+                  "  body: {mode: \"raw\", raw: pm.variables.replaceIn(pm.request.body.raw)}",
+                  "}, (error, seed) => {",
+                  "  pm.test(\"La preparación registra el correo\", () => {",
+                  "    pm.expect(error == null, \"La solicitud de preparación debe completarse\").to.eql(true);",
+                  "    pm.expect(seed.code).to.eql(201);",
+                  "  });",
+                  "});"
+                ],
+                "_lastExecutionId": "946cfd6d-4b0f-4ad3-9c0a-3e7ecd496b99"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "id": "cece8e9a-630d-44e2-a828-c455b43a1c59",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Error de API controlado\", () => {",
+                  "  const error = pm.response.json();",
+                  "  pm.expect(error.status).to.eql(409);",
+                  "  pm.expect(error.detail).to.include(\"ya está registrado\");",
+                  "  pm.expect(error).not.to.have.property(\"trace\");",
+                  "});"
+                ],
+                "_lastExecutionId": "47f67e03-9d36-4819-872b-bf78ab40ee84"
+              }
+            }
+          ]
+        },
+        "request": {
+          "url": {
+            "protocol": "http",
+            "port": "8080",
+            "path": [
+              "api",
+              "v1",
+              "usuarios"
+            ],
+            "host": [
+              "localhost"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "key": "User-Agent",
+              "value": "PostmanRuntime/7.39.1",
+              "system": true
+            },
+            {
+              "key": "Accept",
+              "value": "*/*",
+              "system": true
+            },
+            {
+              "key": "Cache-Control",
+              "value": "no-cache",
+              "system": true
+            },
+            {
+              "key": "Host",
+              "value": "localhost:8080",
+              "system": true
+            },
+            {
+              "key": "Accept-Encoding",
+              "value": "gzip, deflate, br",
+              "system": true
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive",
+              "system": true
+            },
+            {
+              "key": "Content-Length",
+              "value": "255",
+              "system": true
+            }
+          ],
+          "method": "POST",
+          "body": {
+            "mode": "raw",
+            "raw": "{\n  \"nombres\": \"Ana\",\n  \"apellidos\": \"Pérez\",\n  \"fecha_nacimiento\": \"1990-05-20\",\n  \"direccion\": \"Calle ficticia 1\",\n  \"telefono\": \"+573000000001\",\n  \"correo_electronico\": \"6a16370a-299a-4f44-b6ff-2257de44572a@example.com\",\n  \"salario_base\": 1500000.25\n}",
+            "options": {
+              "raw": {
+                "language": "json"
+              }
+            }
+          }
+        },
+        "response": {
+          "id": "2443b376-e046-4f93-adec-6fe109fa5535",
+          "status": "Conflict",
+          "code": 409,
+          "header": [
+            {
+              "key": "Vary",
+              "value": "Origin"
+            },
+            {
+              "key": "Vary",
+              "value": "Access-Control-Request-Method"
+            },
+            {
+              "key": "Vary",
+              "value": "Access-Control-Request-Headers"
+            },
+            {
+              "key": "Content-Security-Policy",
+              "value": "default-src 'self'; frame-ancestors 'self'; form-action 'self'"
+            },
+            {
+              "key": "Strict-Transport-Security",
+              "value": "max-age=31536000; includeSubDomains; preload"
+            },
+            {
+              "key": "X-Content-Type-Options",
+              "value": "nosniff"
+            },
+            {
+              "key": "Server",
+              "value": ""
+            },
+            {
+              "key": "Cache-Control",
+              "value": "no-store"
+            },
+            {
+              "key": "Pragma",
+              "value": "no-cache"
+            },
+            {
+              "key": "Referrer-Policy",
+              "value": "strict-origin-when-cross-origin"
+            },
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            },
+            {
+              "key": "Transfer-Encoding",
+              "value": "chunked"
+            },
+            {
+              "key": "Date",
+              "value": "Fri, 04 Dec 2026 05:26:26 GMT"
+            },
+            {
+              "key": "Keep-Alive",
+              "value": "timeout=60"
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive"
+            }
+          ],
+          "stream": {
+            "type": "Buffer",
+            "data": [
+              123,
+              34,
+              100,
+              101,
+              116,
+              97,
+              105,
+              108,
+              34,
+              58,
+              34,
+              69,
+              108,
+              32,
+              99,
+              111,
+              114,
+              114,
+              101,
+              111,
+              32,
+              101,
+              108,
+              101,
+              99,
+              116,
+              114,
+              195,
+              179,
+              110,
+              105,
+              99,
+              111,
+              32,
+              121,
+              97,
+              32,
+              101,
+              115,
+              116,
+              195,
+              161,
+              32,
+              114,
+              101,
+              103,
+              105,
+              115,
+              116,
+              114,
+              97,
+              100,
+              111,
+              34,
+              44,
+              34,
+              105,
+              110,
+              115,
+              116,
+              97,
+              110,
+              99,
+              101,
+              34,
+              58,
+              34,
+              47,
+              97,
+              112,
+              105,
+              47,
+              118,
+              49,
+              47,
+              117,
+              115,
+              117,
+              97,
+              114,
+              105,
+              111,
+              115,
+              34,
+              44,
+              34,
+              115,
+              116,
+              97,
+              116,
+              117,
+              115,
+              34,
+              58,
+              52,
+              48,
+              57,
+              44,
+              34,
+              116,
+              105,
+              116,
+              108,
+              101,
+              34,
+              58,
+              34,
+              67,
+              111,
+              110,
+              102,
+              108,
+              105,
+              99,
+              116,
+              34,
+              125
+            ]
+          },
+          "cookie": [],
+          "responseTime": 12,
+          "responseSize": 117
+        },
+        "id": "382205c2-bfeb-4e50-94c2-a3a0d28bc219",
+        "assertions": [
+          {
+            "assertion": "La preparación registra el correo",
+            "skipped": false
+          },
+          {
+            "assertion": "HTTP 409",
+            "skipped": false
+          },
+          {
+            "assertion": "Error de API controlado",
+            "skipped": false
+          }
+        ]
+      },
+      {
+        "cursor": {
+          "ref": "27b0562b-1393-4c22-93fb-f8eef63d8a38",
+          "length": 13,
+          "cycles": 1,
+          "position": 3,
+          "iteration": 0,
+          "httpRequestId": "96770737-e46a-4b88-9c6d-84bd04e309cc"
+        },
+        "item": {
+          "id": "e6201749-1f4b-4057-a596-eeb9b680feef",
+          "name": "Correo inválido",
+          "request": {
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "usuarios"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombres\": \"Ana\",\n  \"apellidos\": \"Pérez\",\n  \"fecha_nacimiento\": \"1990-05-20\",\n  \"direccion\": \"Calle ficticia 1\",\n  \"telefono\": \"+573000000001\",\n  \"correo_electronico\": \"correo-invalido\",\n  \"salario_base\": 1500000.25\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "id": "75c37a87-15e9-4ae3-8173-882d1d754407",
+                "type": "text/javascript",
+                "exec": [
+                  "const id = pm.variables.replaceIn(\"{{$guid}}\");",
+                  "pm.variables.set(\"testEmail\", id + \"@example.com\");"
+                ],
+                "_lastExecutionId": "af48b16b-8a5b-446c-9b6f-c6b22772c075"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "id": "624c54ba-c8b6-402c-9eeb-13dc520ea61a",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Error de API controlado\", () => {",
+                  "  const error = pm.response.json();",
+                  "  pm.expect(error.status).to.eql(400);",
+                  "  pm.expect(error.detail).to.include(\"formato de correo\");",
+                  "  pm.expect(error).not.to.have.property(\"trace\");",
+                  "});"
+                ],
+                "_lastExecutionId": "ae1f08c4-5d54-451e-8d5b-938fb30b82b7"
+              }
+            }
+          ]
+        },
+        "request": {
+          "url": {
+            "protocol": "http",
+            "port": "8080",
+            "path": [
+              "api",
+              "v1",
+              "usuarios"
+            ],
+            "host": [
+              "localhost"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "key": "User-Agent",
+              "value": "PostmanRuntime/7.39.1",
+              "system": true
+            },
+            {
+              "key": "Accept",
+              "value": "*/*",
+              "system": true
+            },
+            {
+              "key": "Cache-Control",
+              "value": "no-cache",
+              "system": true
+            },
+            {
+              "key": "Host",
+              "value": "localhost:8080",
+              "system": true
+            },
+            {
+              "key": "Accept-Encoding",
+              "value": "gzip, deflate, br",
+              "system": true
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive",
+              "system": true
+            },
+            {
+              "key": "Content-Length",
+              "value": "222",
+              "system": true
+            }
+          ],
+          "method": "POST",
+          "body": {
+            "mode": "raw",
+            "raw": "{\n  \"nombres\": \"Ana\",\n  \"apellidos\": \"Pérez\",\n  \"fecha_nacimiento\": \"1990-05-20\",\n  \"direccion\": \"Calle ficticia 1\",\n  \"telefono\": \"+573000000001\",\n  \"correo_electronico\": \"correo-invalido\",\n  \"salario_base\": 1500000.25\n}",
+            "options": {
+              "raw": {
+                "language": "json"
+              }
+            }
+          }
+        },
+        "response": {
+          "id": "3b743a6e-6c7c-4d9f-8347-a973997c4b04",
+          "status": "Bad Request",
+          "code": 400,
+          "header": [
+            {
+              "key": "Vary",
+              "value": "Origin"
+            },
+            {
+              "key": "Vary",
+              "value": "Access-Control-Request-Method"
+            },
+            {
+              "key": "Vary",
+              "value": "Access-Control-Request-Headers"
+            },
+            {
+              "key": "Content-Security-Policy",
+              "value": "default-src 'self'; frame-ancestors 'self'; form-action 'self'"
+            },
+            {
+              "key": "Strict-Transport-Security",
+              "value": "max-age=31536000; includeSubDomains; preload"
+            },
+            {
+              "key": "X-Content-Type-Options",
+              "value": "nosniff"
+            },
+            {
+              "key": "Server",
+              "value": ""
+            },
+            {
+              "key": "Cache-Control",
+              "value": "no-store"
+            },
+            {
+              "key": "Pragma",
+              "value": "no-cache"
+            },
+            {
+              "key": "Referrer-Policy",
+              "value": "strict-origin-when-cross-origin"
+            },
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            },
+            {
+              "key": "Transfer-Encoding",
+              "value": "chunked"
+            },
+            {
+              "key": "Date",
+              "value": "Fri, 04 Dec 2026 05:26:26 GMT"
+            },
+            {
+              "key": "Connection",
+              "value": "close"
+            }
+          ],
+          "stream": {
+            "type": "Buffer",
+            "data": [
+              123,
+              34,
+              100,
+              101,
+              116,
+              97,
+              105,
+              108,
+              34,
+              58,
+              34,
+              99,
+              111,
+              114,
+              114,
+              101,
+              111,
+              95,
+              101,
+              108,
+              101,
+              99,
+              116,
+              114,
+              111,
+              110,
+              105,
+              99,
+              111,
+              32,
+              100,
+              101,
+              98,
+              101,
+              32,
+              116,
+              101,
+              110,
+              101,
+              114,
+              32,
+              117,
+              110,
+              32,
+              102,
+              111,
+              114,
+              109,
+              97,
+              116,
+              111,
+              32,
+              100,
+              101,
+              32,
+              99,
+              111,
+              114,
+              114,
+              101,
+              111,
+              32,
+              118,
+              195,
+              161,
+              108,
+              105,
+              100,
+              111,
+              34,
+              44,
+              34,
+              105,
+              110,
+              115,
+              116,
+              97,
+              110,
+              99,
+              101,
+              34,
+              58,
+              34,
+              47,
+              97,
+              112,
+              105,
+              47,
+              118,
+              49,
+              47,
+              117,
+              115,
+              117,
+              97,
+              114,
+              105,
+              111,
+              115,
+              34,
+              44,
+              34,
+              115,
+              116,
+              97,
+              116,
+              117,
+              115,
+              34,
+              58,
+              52,
+              48,
+              48,
+              44,
+              34,
+              116,
+              105,
+              116,
+              108,
+              101,
+              34,
+              58,
+              34,
+              66,
+              97,
+              100,
+              32,
+              82,
+              101,
+              113,
+              117,
+              101,
+              115,
+              116,
+              34,
+              125
+            ]
+          },
+          "cookie": [],
+          "responseTime": 10,
+          "responseSize": 136
+        },
+        "id": "e6201749-1f4b-4057-a596-eeb9b680feef",
+        "assertions": [
+          {
+            "assertion": "HTTP 400",
+            "skipped": false
+          },
+          {
+            "assertion": "Error de API controlado",
+            "skipped": false
+          }
+        ]
+      },
+      {
+        "cursor": {
+          "ref": "575e43ed-3764-491d-ac1f-d95e818c38fa",
+          "length": 13,
+          "cycles": 1,
+          "position": 4,
+          "iteration": 0,
+          "httpRequestId": "0652676d-0da1-4bd7-b71b-157ede0e0322"
+        },
+        "item": {
+          "id": "3a394fba-16d4-4d59-849a-53256038a1c6",
+          "name": "Nombre vacío",
+          "request": {
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "usuarios"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombres\": \"\",\n  \"apellidos\": \"Pérez\",\n  \"fecha_nacimiento\": \"1990-05-20\",\n  \"direccion\": \"Calle ficticia 1\",\n  \"telefono\": \"+573000000001\",\n  \"correo_electronico\": \"{{testEmail}}\",\n  \"salario_base\": 1500000.25\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "id": "1f93b0f7-4261-4c59-80ef-9fe07c8e0702",
+                "type": "text/javascript",
+                "exec": [
+                  "const id = pm.variables.replaceIn(\"{{$guid}}\");",
+                  "pm.variables.set(\"testEmail\", id + \"@example.com\");"
+                ],
+                "_lastExecutionId": "196c31e4-5d30-4963-a9b9-08e87f6c8cd9"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "id": "f9e73df1-8a04-4e9e-89aa-3a55e06f1e76",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Error de API controlado\", () => {",
+                  "  const error = pm.response.json();",
+                  "  pm.expect(error.status).to.eql(400);",
+                  "  pm.expect(error.detail).to.include(\"nombres es obligatorio\");",
+                  "  pm.expect(error).not.to.have.property(\"trace\");",
+                  "});"
+                ],
+                "_lastExecutionId": "564b74a3-10bc-4c57-a7aa-7df1be43504a"
+              }
+            }
+          ]
+        },
+        "request": {
+          "url": {
+            "protocol": "http",
+            "port": "8080",
+            "path": [
+              "api",
+              "v1",
+              "usuarios"
+            ],
+            "host": [
+              "localhost"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "key": "User-Agent",
+              "value": "PostmanRuntime/7.39.1",
+              "system": true
+            },
+            {
+              "key": "Accept",
+              "value": "*/*",
+              "system": true
+            },
+            {
+              "key": "Cache-Control",
+              "value": "no-cache",
+              "system": true
+            },
+            {
+              "key": "Host",
+              "value": "localhost:8080",
+              "system": true
+            },
+            {
+              "key": "Accept-Encoding",
+              "value": "gzip, deflate, br",
+              "system": true
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive",
+              "system": true
+            },
+            {
+              "key": "Content-Length",
+              "value": "252",
+              "system": true
+            }
+          ],
+          "method": "POST",
+          "body": {
+            "mode": "raw",
+            "raw": "{\n  \"nombres\": \"\",\n  \"apellidos\": \"Pérez\",\n  \"fecha_nacimiento\": \"1990-05-20\",\n  \"direccion\": \"Calle ficticia 1\",\n  \"telefono\": \"+573000000001\",\n  \"correo_electronico\": \"21729309-5b68-46b8-885f-5b91880a1ecb@example.com\",\n  \"salario_base\": 1500000.25\n}",
+            "options": {
+              "raw": {
+                "language": "json"
+              }
+            }
+          }
+        },
+        "response": {
+          "id": "697eea14-2201-4ad6-8034-b4ad64f1fc4c",
+          "status": "Bad Request",
+          "code": 400,
+          "header": [
+            {
+              "key": "Vary",
+              "value": "Origin"
+            },
+            {
+              "key": "Vary",
+              "value": "Access-Control-Request-Method"
+            },
+            {
+              "key": "Vary",
+              "value": "Access-Control-Request-Headers"
+            },
+            {
+              "key": "Content-Security-Policy",
+              "value": "default-src 'self'; frame-ancestors 'self'; form-action 'self'"
+            },
+            {
+              "key": "Strict-Transport-Security",
+              "value": "max-age=31536000; includeSubDomains; preload"
+            },
+            {
+              "key": "X-Content-Type-Options",
+              "value": "nosniff"
+            },
+            {
+              "key": "Server",
+              "value": ""
+            },
+            {
+              "key": "Cache-Control",
+              "value": "no-store"
+            },
+            {
+              "key": "Pragma",
+              "value": "no-cache"
+            },
+            {
+              "key": "Referrer-Policy",
+              "value": "strict-origin-when-cross-origin"
+            },
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            },
+            {
+              "key": "Transfer-Encoding",
+              "value": "chunked"
+            },
+            {
+              "key": "Date",
+              "value": "Fri, 04 Dec 2026 05:26:26 GMT"
+            },
+            {
+              "key": "Connection",
+              "value": "close"
+            }
+          ],
+          "stream": {
+            "type": "Buffer",
+            "data": [
+              123,
+              34,
+              100,
+              101,
+              116,
+              97,
+              105,
+              108,
+              34,
+              58,
+              34,
+              69,
+              108,
+              32,
+              99,
+              97,
+              109,
+              112,
+              111,
+              32,
+              110,
+              111,
+              109,
+              98,
+              114,
+              101,
+              115,
+              32,
+              101,
+              115,
+              32,
+              111,
+              98,
+              108,
+              105,
+              103,
+              97,
+              116,
+              111,
+              114,
+              105,
+              111,
+              34,
+              44,
+              34,
+              105,
+              110,
+              115,
+              116,
+              97,
+              110,
+              99,
+              101,
+              34,
+              58,
+              34,
+              47,
+              97,
+              112,
+              105,
+              47,
+              118,
+              49,
+              47,
+              117,
+              115,
+              117,
+              97,
+              114,
+              105,
+              111,
+              115,
+              34,
+              44,
+              34,
+              115,
+              116,
+              97,
+              116,
+              117,
+              115,
+              34,
+              58,
+              52,
+              48,
+              48,
+              44,
+              34,
+              116,
+              105,
+              116,
+              108,
+              101,
+              34,
+              58,
+              34,
+              66,
+              97,
+              100,
+              32,
+              82,
+              101,
+              113,
+              117,
+              101,
+              115,
+              116,
+              34,
+              125
+            ]
+          },
+          "cookie": [],
+          "responseTime": 10,
+          "responseSize": 109
+        },
+        "id": "3a394fba-16d4-4d59-849a-53256038a1c6",
+        "assertions": [
+          {
+            "assertion": "HTTP 400",
+            "skipped": false
+          },
+          {
+            "assertion": "Error de API controlado",
+            "skipped": false
+          }
+        ]
+      },
+      {
+        "cursor": {
+          "ref": "2d9cd6ef-8c32-46b4-8372-15af0ed0e7cb",
+          "length": 13,
+          "cycles": 1,
+          "position": 5,
+          "iteration": 0,
+          "httpRequestId": "29c6b986-5d9c-4041-8a3d-92591b326dd3"
+        },
+        "item": {
+          "id": "e9a7d270-8f6e-47ce-b3fd-88fc54330b05",
+          "name": "Apellido vacío",
+          "request": {
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "usuarios"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombres\": \"Ana\",\n  \"apellidos\": \"\",\n  \"fecha_nacimiento\": \"1990-05-20\",\n  \"direccion\": \"Calle ficticia 1\",\n  \"telefono\": \"+573000000001\",\n  \"correo_electronico\": \"{{testEmail}}\",\n  \"salario_base\": 1500000.25\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "id": "a0386873-6543-4d08-8d09-d2ca6e81c50f",
+                "type": "text/javascript",
+                "exec": [
+                  "const id = pm.variables.replaceIn(\"{{$guid}}\");",
+                  "pm.variables.set(\"testEmail\", id + \"@example.com\");"
+                ],
+                "_lastExecutionId": "c93777b9-eaad-467f-82d1-676c8b9f926c"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "id": "b1c96fc1-4db7-4e1e-9978-85ec7ffd80f6",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Error de API controlado\", () => {",
+                  "  const error = pm.response.json();",
+                  "  pm.expect(error.status).to.eql(400);",
+                  "  pm.expect(error.detail).to.include(\"apellidos es obligatorio\");",
+                  "  pm.expect(error).not.to.have.property(\"trace\");",
+                  "});"
+                ],
+                "_lastExecutionId": "527b8270-447e-436b-8c6c-0aa4f3447ed3"
+              }
+            }
+          ]
+        },
+        "request": {
+          "url": {
+            "protocol": "http",
+            "port": "8080",
+            "path": [
+              "api",
+              "v1",
+              "usuarios"
+            ],
+            "host": [
+              "localhost"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "key": "User-Agent",
+              "value": "PostmanRuntime/7.39.1",
+              "system": true
+            },
+            {
+              "key": "Accept",
+              "value": "*/*",
+              "system": true
+            },
+            {
+              "key": "Cache-Control",
+              "value": "no-cache",
+              "system": true
+            },
+            {
+              "key": "Host",
+              "value": "localhost:8080",
+              "system": true
+            },
+            {
+              "key": "Accept-Encoding",
+              "value": "gzip, deflate, br",
+              "system": true
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive",
+              "system": true
+            },
+            {
+              "key": "Content-Length",
+              "value": "249",
+              "system": true
+            }
+          ],
+          "method": "POST",
+          "body": {
+            "mode": "raw",
+            "raw": "{\n  \"nombres\": \"Ana\",\n  \"apellidos\": \"\",\n  \"fecha_nacimiento\": \"1990-05-20\",\n  \"direccion\": \"Calle ficticia 1\",\n  \"telefono\": \"+573000000001\",\n  \"correo_electronico\": \"f163641b-6a35-41fd-8e5a-b276487749ac@example.com\",\n  \"salario_base\": 1500000.25\n}",
+            "options": {
+              "raw": {
+                "language": "json"
+              }
+            }
+          }
+        },
+        "response": {
+          "id": "a2aa528a-d460-4b70-b8d2-ac34ab71e8b8",
+          "status": "Bad Request",
+          "code": 400,
+          "header": [
+            {
+              "key": "Vary",
+              "value": "Origin"
+            },
+            {
+              "key": "Vary",
+              "value": "Access-Control-Request-Method"
+            },
+            {
+              "key": "Vary",
+              "value": "Access-Control-Request-Headers"
+            },
+            {
+              "key": "Content-Security-Policy",
+              "value": "default-src 'self'; frame-ancestors 'self'; form-action 'self'"
+            },
+            {
+              "key": "Strict-Transport-Security",
+              "value": "max-age=31536000; includeSubDomains; preload"
+            },
+            {
+              "key": "X-Content-Type-Options",
+              "value": "nosniff"
+            },
+            {
+              "key": "Server",
+              "value": ""
+            },
+            {
+              "key": "Cache-Control",
+              "value": "no-store"
+            },
+            {
+              "key": "Pragma",
+              "value": "no-cache"
+            },
+            {
+              "key": "Referrer-Policy",
+              "value": "strict-origin-when-cross-origin"
+            },
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            },
+            {
+              "key": "Transfer-Encoding",
+              "value": "chunked"
+            },
+            {
+              "key": "Date",
+              "value": "Fri, 04 Dec 2026 05:26:26 GMT"
+            },
+            {
+              "key": "Connection",
+              "value": "close"
+            }
+          ],
+          "stream": {
+            "type": "Buffer",
+            "data": [
+              123,
+              34,
+              100,
+              101,
+              116,
+              97,
+              105,
+              108,
+              34,
+              58,
+              34,
+              69,
+              108,
+              32,
+              99,
+              97,
+              109,
+              112,
+              111,
+              32,
+              97,
+              112,
+              101,
+              108,
+              108,
+              105,
+              100,
+              111,
+              115,
+              32,
+              101,
+              115,
+              32,
+              111,
+              98,
+              108,
+              105,
+              103,
+              97,
+              116,
+              111,
+              114,
+              105,
+              111,
+              34,
+              44,
+              34,
+              105,
+              110,
+              115,
+              116,
+              97,
+              110,
+              99,
+              101,
+              34,
+              58,
+              34,
+              47,
+              97,
+              112,
+              105,
+              47,
+              118,
+              49,
+              47,
+              117,
+              115,
+              117,
+              97,
+              114,
+              105,
+              111,
+              115,
+              34,
+              44,
+              34,
+              115,
+              116,
+              97,
+              116,
+              117,
+              115,
+              34,
+              58,
+              52,
+              48,
+              48,
+              44,
+              34,
+              116,
+              105,
+              116,
+              108,
+              101,
+              34,
+              58,
+              34,
+              66,
+              97,
+              100,
+              32,
+              82,
+              101,
+              113,
+              117,
+              101,
+              115,
+              116,
+              34,
+              125
+            ]
+          },
+          "cookie": [],
+          "responseTime": 9,
+          "responseSize": 111
+        },
+        "id": "e9a7d270-8f6e-47ce-b3fd-88fc54330b05",
+        "assertions": [
+          {
+            "assertion": "HTTP 400",
+            "skipped": false
+          },
+          {
+            "assertion": "Error de API controlado",
+            "skipped": false
+          }
+        ]
+      },
+      {
+        "cursor": {
+          "ref": "c1e3a83e-6101-4810-988a-52ae252e8ef2",
+          "length": 13,
+          "cycles": 1,
+          "position": 6,
+          "iteration": 0,
+          "httpRequestId": "191f4a43-799f-4aa6-9718-a75d39a983bc"
+        },
+        "item": {
+          "id": "673c53c2-a4c0-4a95-b795-9c53f2d76648",
+          "name": "Salario nulo",
+          "request": {
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "usuarios"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombres\": \"Ana\",\n  \"apellidos\": \"Pérez\",\n  \"fecha_nacimiento\": \"1990-05-20\",\n  \"direccion\": \"Calle ficticia 1\",\n  \"telefono\": \"+573000000001\",\n  \"correo_electronico\": \"{{testEmail}}\",\n  \"salario_base\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "id": "8fb2a3c2-7538-499a-9721-26824cea5165",
+                "type": "text/javascript",
+                "exec": [
+                  "const id = pm.variables.replaceIn(\"{{$guid}}\");",
+                  "pm.variables.set(\"testEmail\", id + \"@example.com\");"
+                ],
+                "_lastExecutionId": "a9c24221-8215-46dc-8156-9ce6839484f4"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "id": "40cdac54-7adb-4276-b722-b924a12bbfce",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Error de API controlado\", () => {",
+                  "  const error = pm.response.json();",
+                  "  pm.expect(error.status).to.eql(400);",
+                  "  pm.expect(error.detail).to.include(\"entre 0 y 15000000\");",
+                  "  pm.expect(error).not.to.have.property(\"trace\");",
+                  "});"
+                ],
+                "_lastExecutionId": "8cb35b4b-a386-473d-ae47-48ddb33e5ab0"
+              }
+            }
+          ]
+        },
+        "request": {
+          "url": {
+            "protocol": "http",
+            "port": "8080",
+            "path": [
+              "api",
+              "v1",
+              "usuarios"
+            ],
+            "host": [
+              "localhost"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "key": "User-Agent",
+              "value": "PostmanRuntime/7.39.1",
+              "system": true
+            },
+            {
+              "key": "Accept",
+              "value": "*/*",
+              "system": true
+            },
+            {
+              "key": "Cache-Control",
+              "value": "no-cache",
+              "system": true
+            },
+            {
+              "key": "Host",
+              "value": "localhost:8080",
+              "system": true
+            },
+            {
+              "key": "Accept-Encoding",
+              "value": "gzip, deflate, br",
+              "system": true
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive",
+              "system": true
+            },
+            {
+              "key": "Content-Length",
+              "value": "249",
+              "system": true
+            }
+          ],
+          "method": "POST",
+          "body": {
+            "mode": "raw",
+            "raw": "{\n  \"nombres\": \"Ana\",\n  \"apellidos\": \"Pérez\",\n  \"fecha_nacimiento\": \"1990-05-20\",\n  \"direccion\": \"Calle ficticia 1\",\n  \"telefono\": \"+573000000001\",\n  \"correo_electronico\": \"e7d0483e-1c49-4d61-8bba-f30967b57abb@example.com\",\n  \"salario_base\": null\n}",
+            "options": {
+              "raw": {
+                "language": "json"
+              }
+            }
+          }
+        },
+        "response": {
+          "id": "87170daa-8079-434c-b23a-454af2fa0da0",
+          "status": "Bad Request",
+          "code": 400,
+          "header": [
+            {
+              "key": "Vary",
+              "value": "Origin"
+            },
+            {
+              "key": "Vary",
+              "value": "Access-Control-Request-Method"
+            },
+            {
+              "key": "Vary",
+              "value": "Access-Control-Request-Headers"
+            },
+            {
+              "key": "Content-Security-Policy",
+              "value": "default-src 'self'; frame-ancestors 'self'; form-action 'self'"
+            },
+            {
+              "key": "Strict-Transport-Security",
+              "value": "max-age=31536000; includeSubDomains; preload"
+            },
+            {
+              "key": "X-Content-Type-Options",
+              "value": "nosniff"
+            },
+            {
+              "key": "Server",
+              "value": ""
+            },
+            {
+              "key": "Cache-Control",
+              "value": "no-store"
+            },
+            {
+              "key": "Pragma",
+              "value": "no-cache"
+            },
+            {
+              "key": "Referrer-Policy",
+              "value": "strict-origin-when-cross-origin"
+            },
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            },
+            {
+              "key": "Transfer-Encoding",
+              "value": "chunked"
+            },
+            {
+              "key": "Date",
+              "value": "Fri, 04 Dec 2026 05:26:26 GMT"
+            },
+            {
+              "key": "Connection",
+              "value": "close"
+            }
+          ],
+          "stream": {
+            "type": "Buffer",
+            "data": [
+              123,
+              34,
+              100,
+              101,
+              116,
+              97,
+              105,
+              108,
+              34,
+              58,
+              34,
+              115,
+              97,
+              108,
+              97,
+              114,
+              105,
+              111,
+              95,
+              98,
+              97,
+              115,
+              101,
+              32,
+              100,
+              101,
+              98,
+              101,
+              32,
+              115,
+              101,
+              114,
+              32,
+              110,
+              117,
+              109,
+              195,
+              169,
+              114,
+              105,
+              99,
+              111,
+              32,
+              121,
+              32,
+              101,
+              115,
+              116,
+              97,
+              114,
+              32,
+              101,
+              110,
+              116,
+              114,
+              101,
+              32,
+              48,
+              32,
+              121,
+              32,
+              49,
+              53,
+              48,
+              48,
+              48,
+              48,
+              48,
+              48,
+              34,
+              44,
+              34,
+              105,
+              110,
+              115,
+              116,
+              97,
+              110,
+              99,
+              101,
+              34,
+              58,
+              34,
+              47,
+              97,
+              112,
+              105,
+              47,
+              118,
+              49,
+              47,
+              117,
+              115,
+              117,
+              97,
+              114,
+              105,
+              111,
+              115,
+              34,
+              44,
+              34,
+              115,
+              116,
+              97,
+              116,
+              117,
+              115,
+              34,
+              58,
+              52,
+              48,
+              48,
+              44,
+              34,
+              116,
+              105,
+              116,
+              108,
+              101,
+              34,
+              58,
+              34,
+              66,
+              97,
+              100,
+              32,
+              82,
+              101,
+              113,
+              117,
+              101,
+              115,
+              116,
+              34,
+              125
+            ]
+          },
+          "cookie": [],
+          "responseTime": 21,
+          "responseSize": 136
+        },
+        "id": "673c53c2-a4c0-4a95-b795-9c53f2d76648",
+        "assertions": [
+          {
+            "assertion": "HTTP 400",
+            "skipped": false
+          },
+          {
+            "assertion": "Error de API controlado",
+            "skipped": false
+          }
+        ]
+      },
+      {
+        "cursor": {
+          "ref": "6cb9cd88-4c1a-4f50-b687-aa64ee81d4c2",
+          "length": 13,
+          "cycles": 1,
+          "position": 7,
+          "iteration": 0,
+          "httpRequestId": "881d48eb-7520-46d8-b153-cb659e906fc5"
+        },
+        "item": {
+          "id": "fff55dde-c6e7-4570-b606-2ee2b52b5ff0",
+          "name": "Salario negativo",
+          "request": {
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "usuarios"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombres\": \"Ana\",\n  \"apellidos\": \"Pérez\",\n  \"fecha_nacimiento\": \"1990-05-20\",\n  \"direccion\": \"Calle ficticia 1\",\n  \"telefono\": \"+573000000001\",\n  \"correo_electronico\": \"{{testEmail}}\",\n  \"salario_base\": -1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "id": "4ca3c104-ff0c-4336-a0b6-7ab9449fb4c1",
+                "type": "text/javascript",
+                "exec": [
+                  "const id = pm.variables.replaceIn(\"{{$guid}}\");",
+                  "pm.variables.set(\"testEmail\", id + \"@example.com\");"
+                ],
+                "_lastExecutionId": "12c24ef6-5c49-49f0-a4ab-b38913ec5de5"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "id": "b89305e8-84e7-4f2c-b762-a63de71753cc",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Error de API controlado\", () => {",
+                  "  const error = pm.response.json();",
+                  "  pm.expect(error.status).to.eql(400);",
+                  "  pm.expect(error.detail).to.include(\"entre 0 y 15000000\");",
+                  "  pm.expect(error).not.to.have.property(\"trace\");",
+                  "});"
+                ],
+                "_lastExecutionId": "60801382-41da-4304-9e1d-b45a937423d4"
+              }
+            }
+          ]
+        },
+        "request": {
+          "url": {
+            "protocol": "http",
+            "port": "8080",
+            "path": [
+              "api",
+              "v1",
+              "usuarios"
+            ],
+            "host": [
+              "localhost"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "key": "User-Agent",
+              "value": "PostmanRuntime/7.39.1",
+              "system": true
+            },
+            {
+              "key": "Accept",
+              "value": "*/*",
+              "system": true
+            },
+            {
+              "key": "Cache-Control",
+              "value": "no-cache",
+              "system": true
+            },
+            {
+              "key": "Host",
+              "value": "localhost:8080",
+              "system": true
+            },
+            {
+              "key": "Accept-Encoding",
+              "value": "gzip, deflate, br",
+              "system": true
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive",
+              "system": true
+            },
+            {
+              "key": "Content-Length",
+              "value": "247",
+              "system": true
+            }
+          ],
+          "method": "POST",
+          "body": {
+            "mode": "raw",
+            "raw": "{\n  \"nombres\": \"Ana\",\n  \"apellidos\": \"Pérez\",\n  \"fecha_nacimiento\": \"1990-05-20\",\n  \"direccion\": \"Calle ficticia 1\",\n  \"telefono\": \"+573000000001\",\n  \"correo_electronico\": \"9c38c5e0-c129-4717-93a0-da0972dc1db3@example.com\",\n  \"salario_base\": -1\n}",
+            "options": {
+              "raw": {
+                "language": "json"
+              }
+            }
+          }
+        },
+        "response": {
+          "id": "330e1e10-b1eb-4c6e-82f3-f42cb358ff4c",
+          "status": "Bad Request",
+          "code": 400,
+          "header": [
+            {
+              "key": "Vary",
+              "value": "Origin"
+            },
+            {
+              "key": "Vary",
+              "value": "Access-Control-Request-Method"
+            },
+            {
+              "key": "Vary",
+              "value": "Access-Control-Request-Headers"
+            },
+            {
+              "key": "Content-Security-Policy",
+              "value": "default-src 'self'; frame-ancestors 'self'; form-action 'self'"
+            },
+            {
+              "key": "Strict-Transport-Security",
+              "value": "max-age=31536000; includeSubDomains; preload"
+            },
+            {
+              "key": "X-Content-Type-Options",
+              "value": "nosniff"
+            },
+            {
+              "key": "Server",
+              "value": ""
+            },
+            {
+              "key": "Cache-Control",
+              "value": "no-store"
+            },
+            {
+              "key": "Pragma",
+              "value": "no-cache"
+            },
+            {
+              "key": "Referrer-Policy",
+              "value": "strict-origin-when-cross-origin"
+            },
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            },
+            {
+              "key": "Transfer-Encoding",
+              "value": "chunked"
+            },
+            {
+              "key": "Date",
+              "value": "Fri, 04 Dec 2026 05:26:26 GMT"
+            },
+            {
+              "key": "Connection",
+              "value": "close"
+            }
+          ],
+          "stream": {
+            "type": "Buffer",
+            "data": [
+              123,
+              34,
+              100,
+              101,
+              116,
+              97,
+              105,
+              108,
+              34,
+              58,
+              34,
+              115,
+              97,
+              108,
+              97,
+              114,
+              105,
+              111,
+              95,
+              98,
+              97,
+              115,
+              101,
+              32,
+              100,
+              101,
+              98,
+              101,
+              32,
+              115,
+              101,
+              114,
+              32,
+              110,
+              117,
+              109,
+              195,
+              169,
+              114,
+              105,
+              99,
+              111,
+              32,
+              121,
+              32,
+              101,
+              115,
+              116,
+              97,
+              114,
+              32,
+              101,
+              110,
+              116,
+              114,
+              101,
+              32,
+              48,
+              32,
+              121,
+              32,
+              49,
+              53,
+              48,
+              48,
+              48,
+              48,
+              48,
+              48,
+              34,
+              44,
+              34,
+              105,
+              110,
+              115,
+              116,
+              97,
+              110,
+              99,
+              101,
+              34,
+              58,
+              34,
+              47,
+              97,
+              112,
+              105,
+              47,
+              118,
+              49,
+              47,
+              117,
+              115,
+              117,
+              97,
+              114,
+              105,
+              111,
+              115,
+              34,
+              44,
+              34,
+              115,
+              116,
+              97,
+              116,
+              117,
+              115,
+              34,
+              58,
+              52,
+              48,
+              48,
+              44,
+              34,
+              116,
+              105,
+              116,
+              108,
+              101,
+              34,
+              58,
+              34,
+              66,
+              97,
+              100,
+              32,
+              82,
+              101,
+              113,
+              117,
+              101,
+              115,
+              116,
+              34,
+              125
+            ]
+          },
+          "cookie": [],
+          "responseTime": 17,
+          "responseSize": 136
+        },
+        "id": "fff55dde-c6e7-4570-b606-2ee2b52b5ff0",
+        "assertions": [
+          {
+            "assertion": "HTTP 400",
+            "skipped": false
+          },
+          {
+            "assertion": "Error de API controlado",
+            "skipped": false
+          }
+        ]
+      },
+      {
+        "cursor": {
+          "ref": "11831ad4-d405-444f-9486-19935931320f",
+          "length": 13,
+          "cycles": 1,
+          "position": 8,
+          "iteration": 0,
+          "httpRequestId": "c5a34dfd-07a6-4d82-b293-ddcd9453df7a"
+        },
+        "item": {
+          "id": "05ae0ecc-cf31-4253-a0b0-44e36b2689ec",
+          "name": "Salario superior al límite",
+          "request": {
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "usuarios"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombres\": \"Ana\",\n  \"apellidos\": \"Pérez\",\n  \"fecha_nacimiento\": \"1990-05-20\",\n  \"direccion\": \"Calle ficticia 1\",\n  \"telefono\": \"+573000000001\",\n  \"correo_electronico\": \"{{testEmail}}\",\n  \"salario_base\": 15000001\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "id": "3335cda8-ddff-4578-baa0-47971dfa50b0",
+                "type": "text/javascript",
+                "exec": [
+                  "const id = pm.variables.replaceIn(\"{{$guid}}\");",
+                  "pm.variables.set(\"testEmail\", id + \"@example.com\");"
+                ],
+                "_lastExecutionId": "dfcfb80e-9605-4e3a-90e0-cfc330124774"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "id": "182665f7-72df-42d8-b6cf-31c4a9d89c82",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Error de API controlado\", () => {",
+                  "  const error = pm.response.json();",
+                  "  pm.expect(error.status).to.eql(400);",
+                  "  pm.expect(error.detail).to.include(\"entre 0 y 15000000\");",
+                  "  pm.expect(error).not.to.have.property(\"trace\");",
+                  "});"
+                ],
+                "_lastExecutionId": "97a79cc6-2fec-461b-b854-71e3bcc66279"
+              }
+            }
+          ]
+        },
+        "request": {
+          "url": {
+            "protocol": "http",
+            "port": "8080",
+            "path": [
+              "api",
+              "v1",
+              "usuarios"
+            ],
+            "host": [
+              "localhost"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "key": "User-Agent",
+              "value": "PostmanRuntime/7.39.1",
+              "system": true
+            },
+            {
+              "key": "Accept",
+              "value": "*/*",
+              "system": true
+            },
+            {
+              "key": "Cache-Control",
+              "value": "no-cache",
+              "system": true
+            },
+            {
+              "key": "Host",
+              "value": "localhost:8080",
+              "system": true
+            },
+            {
+              "key": "Accept-Encoding",
+              "value": "gzip, deflate, br",
+              "system": true
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive",
+              "system": true
+            },
+            {
+              "key": "Content-Length",
+              "value": "253",
+              "system": true
+            }
+          ],
+          "method": "POST",
+          "body": {
+            "mode": "raw",
+            "raw": "{\n  \"nombres\": \"Ana\",\n  \"apellidos\": \"Pérez\",\n  \"fecha_nacimiento\": \"1990-05-20\",\n  \"direccion\": \"Calle ficticia 1\",\n  \"telefono\": \"+573000000001\",\n  \"correo_electronico\": \"9ef7b33c-d3ec-470f-803c-cc264e2a5998@example.com\",\n  \"salario_base\": 15000001\n}",
+            "options": {
+              "raw": {
+                "language": "json"
+              }
+            }
+          }
+        },
+        "response": {
+          "id": "5570ae8c-8903-458b-9d65-0a6420318efc",
+          "status": "Bad Request",
+          "code": 400,
+          "header": [
+            {
+              "key": "Vary",
+              "value": "Origin"
+            },
+            {
+              "key": "Vary",
+              "value": "Access-Control-Request-Method"
+            },
+            {
+              "key": "Vary",
+              "value": "Access-Control-Request-Headers"
+            },
+            {
+              "key": "Content-Security-Policy",
+              "value": "default-src 'self'; frame-ancestors 'self'; form-action 'self'"
+            },
+            {
+              "key": "Strict-Transport-Security",
+              "value": "max-age=31536000; includeSubDomains; preload"
+            },
+            {
+              "key": "X-Content-Type-Options",
+              "value": "nosniff"
+            },
+            {
+              "key": "Server",
+              "value": ""
+            },
+            {
+              "key": "Cache-Control",
+              "value": "no-store"
+            },
+            {
+              "key": "Pragma",
+              "value": "no-cache"
+            },
+            {
+              "key": "Referrer-Policy",
+              "value": "strict-origin-when-cross-origin"
+            },
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            },
+            {
+              "key": "Transfer-Encoding",
+              "value": "chunked"
+            },
+            {
+              "key": "Date",
+              "value": "Fri, 04 Dec 2026 05:26:26 GMT"
+            },
+            {
+              "key": "Connection",
+              "value": "close"
+            }
+          ],
+          "stream": {
+            "type": "Buffer",
+            "data": [
+              123,
+              34,
+              100,
+              101,
+              116,
+              97,
+              105,
+              108,
+              34,
+              58,
+              34,
+              115,
+              97,
+              108,
+              97,
+              114,
+              105,
+              111,
+              95,
+              98,
+              97,
+              115,
+              101,
+              32,
+              100,
+              101,
+              98,
+              101,
+              32,
+              115,
+              101,
+              114,
+              32,
+              110,
+              117,
+              109,
+              195,
+              169,
+              114,
+              105,
+              99,
+              111,
+              32,
+              121,
+              32,
+              101,
+              115,
+              116,
+              97,
+              114,
+              32,
+              101,
+              110,
+              116,
+              114,
+              101,
+              32,
+              48,
+              32,
+              121,
+              32,
+              49,
+              53,
+              48,
+              48,
+              48,
+              48,
+              48,
+              48,
+              34,
+              44,
+              34,
+              105,
+              110,
+              115,
+              116,
+              97,
+              110,
+              99,
+              101,
+              34,
+              58,
+              34,
+              47,
+              97,
+              112,
+              105,
+              47,
+              118,
+              49,
+              47,
+              117,
+              115,
+              117,
+              97,
+              114,
+              105,
+              111,
+              115,
+              34,
+              44,
+              34,
+              115,
+              116,
+              97,
+              116,
+              117,
+              115,
+              34,
+              58,
+              52,
+              48,
+              48,
+              44,
+              34,
+              116,
+              105,
+              116,
+              108,
+              101,
+              34,
+              58,
+              34,
+              66,
+              97,
+              100,
+              32,
+              82,
+              101,
+              113,
+              117,
+              101,
+              115,
+              116,
+              34,
+              125
+            ]
+          },
+          "cookie": [],
+          "responseTime": 8,
+          "responseSize": 136
+        },
+        "id": "05ae0ecc-cf31-4253-a0b0-44e36b2689ec",
+        "assertions": [
+          {
+            "assertion": "HTTP 400",
+            "skipped": false
+          },
+          {
+            "assertion": "Error de API controlado",
+            "skipped": false
+          }
+        ]
+      },
+      {
+        "cursor": {
+          "ref": "8083a415-1b68-4609-83ba-1838ad81d1d3",
+          "length": 13,
+          "cycles": 1,
+          "position": 9,
+          "iteration": 0,
+          "httpRequestId": "17c2c99c-a78d-44db-9c78-35ffc3a82080"
+        },
+        "item": {
+          "id": "ca0073e5-be36-40e3-b1f6-d92a6efad96f",
+          "name": "Salario igual a cero",
+          "request": {
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "usuarios"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombres\": \"Ana\",\n  \"apellidos\": \"Pérez\",\n  \"fecha_nacimiento\": \"1990-05-20\",\n  \"direccion\": \"Calle ficticia 1\",\n  \"telefono\": \"+573000000001\",\n  \"correo_electronico\": \"{{testEmail}}\",\n  \"salario_base\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "id": "b83dba9a-16e8-49fa-a8a5-9ba54511d67a",
+                "type": "text/javascript",
+                "exec": [
+                  "const id = pm.variables.replaceIn(\"{{$guid}}\");",
+                  "pm.variables.set(\"testEmail\", id + \"@example.com\");"
+                ],
+                "_lastExecutionId": "df8288e3-ee0f-4277-912f-ea0d2ce56b46"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "id": "44a5cc75-39da-414e-9205-4ea608ae1d2f",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Usuario creado con el correo y salario enviados\", () => {",
+                  "  const response = pm.response.json();",
+                  "  const sent = JSON.parse(pm.variables.replaceIn(pm.request.body.raw));",
+                  "  pm.expect(response.id_usuario).to.be.a(\"number\").and.to.be.above(0);",
+                  "  pm.expect(response.correo_electronico).to.eql(sent.correo_electronico);",
+                  "  pm.expect(response.salario_base).to.eql(sent.salario_base);",
+                  "});"
+                ],
+                "_lastExecutionId": "385feb4c-fdd0-482a-97e1-fc313ebb2734"
+              }
+            }
+          ]
+        },
+        "request": {
+          "url": {
+            "protocol": "http",
+            "port": "8080",
+            "path": [
+              "api",
+              "v1",
+              "usuarios"
+            ],
+            "host": [
+              "localhost"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "key": "User-Agent",
+              "value": "PostmanRuntime/7.39.1",
+              "system": true
+            },
+            {
+              "key": "Accept",
+              "value": "*/*",
+              "system": true
+            },
+            {
+              "key": "Cache-Control",
+              "value": "no-cache",
+              "system": true
+            },
+            {
+              "key": "Host",
+              "value": "localhost:8080",
+              "system": true
+            },
+            {
+              "key": "Accept-Encoding",
+              "value": "gzip, deflate, br",
+              "system": true
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive",
+              "system": true
+            },
+            {
+              "key": "Content-Length",
+              "value": "246",
+              "system": true
+            }
+          ],
+          "method": "POST",
+          "body": {
+            "mode": "raw",
+            "raw": "{\n  \"nombres\": \"Ana\",\n  \"apellidos\": \"Pérez\",\n  \"fecha_nacimiento\": \"1990-05-20\",\n  \"direccion\": \"Calle ficticia 1\",\n  \"telefono\": \"+573000000001\",\n  \"correo_electronico\": \"6f2467e2-7e7f-4bd7-a13b-1afac4769246@example.com\",\n  \"salario_base\": 0\n}",
+            "options": {
+              "raw": {
+                "language": "json"
+              }
+            }
+          }
+        },
+        "response": {
+          "id": "01e78b5a-f9b7-448d-a515-9c94c979219a",
+          "status": "Created",
+          "code": 201,
+          "header": [
+            {
+              "key": "Vary",
+              "value": "Origin"
+            },
+            {
+              "key": "Vary",
+              "value": "Access-Control-Request-Method"
+            },
+            {
+              "key": "Vary",
+              "value": "Access-Control-Request-Headers"
+            },
+            {
+              "key": "Content-Security-Policy",
+              "value": "default-src 'self'; frame-ancestors 'self'; form-action 'self'"
+            },
+            {
+              "key": "Strict-Transport-Security",
+              "value": "max-age=31536000; includeSubDomains; preload"
+            },
+            {
+              "key": "X-Content-Type-Options",
+              "value": "nosniff"
+            },
+            {
+              "key": "Server",
+              "value": ""
+            },
+            {
+              "key": "Cache-Control",
+              "value": "no-store"
+            },
+            {
+              "key": "Pragma",
+              "value": "no-cache"
+            },
+            {
+              "key": "Referrer-Policy",
+              "value": "strict-origin-when-cross-origin"
+            },
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "key": "Content-Length",
+              "value": "233"
+            },
+            {
+              "key": "Date",
+              "value": "Fri, 04 Dec 2026 05:26:26 GMT"
+            },
+            {
+              "key": "Keep-Alive",
+              "value": "timeout=60"
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive"
+            }
+          ],
+          "stream": {
+            "type": "Buffer",
+            "data": [
+              123,
+              34,
+              105,
+              100,
+              95,
+              117,
+              115,
+              117,
+              97,
+              114,
+              105,
+              111,
+              34,
+              58,
+              50,
+              49,
+              44,
+              34,
+              110,
+              111,
+              109,
+              98,
+              114,
+              101,
+              115,
+              34,
+              58,
+              34,
+              65,
+              110,
+              97,
+              34,
+              44,
+              34,
+              97,
+              112,
+              101,
+              108,
+              108,
+              105,
+              100,
+              111,
+              115,
+              34,
+              58,
+              34,
+              80,
+              195,
+              169,
+              114,
+              101,
+              122,
+              34,
+              44,
+              34,
+              102,
+              101,
+              99,
+              104,
+              97,
+              95,
+              110,
+              97,
+              99,
+              105,
+              109,
+              105,
+              101,
+              110,
+              116,
+              111,
+              34,
+              58,
+              34,
+              49,
+              57,
+              57,
+              48,
+              45,
+              48,
+              53,
+              45,
+              50,
+              48,
+              34,
+              44,
+              34,
+              100,
+              105,
+              114,
+              101,
+              99,
+              99,
+              105,
+              111,
+              110,
+              34,
+              58,
+              34,
+              67,
+              97,
+              108,
+              108,
+              101,
+              32,
+              102,
+              105,
+              99,
+              116,
+              105,
+              99,
+              105,
+              97,
+              32,
+              49,
+              34,
+              44,
+              34,
+              116,
+              101,
+              108,
+              101,
+              102,
+              111,
+              110,
+              111,
+              34,
+              58,
+              34,
+              43,
+              53,
+              55,
+              51,
+              48,
+              48,
+              48,
+              48,
+              48,
+              48,
+              48,
+              48,
+              49,
+              34,
+              44,
+              34,
+              99,
+              111,
+              114,
+              114,
+              101,
+              111,
+              95,
+              101,
+              108,
+              101,
+              99,
+              116,
+              114,
+              111,
+              110,
+              105,
+              99,
+              111,
+              34,
+              58,
+              34,
+              54,
+              102,
+              50,
+              52,
+              54,
+              55,
+              101,
+              50,
+              45,
+              55,
+              101,
+              55,
+              102,
+              45,
+              52,
+              98,
+              100,
+              55,
+              45,
+              97,
+              49,
+              51,
+              98,
+              45,
+              49,
+              97,
+              102,
+              97,
+              99,
+              52,
+              55,
+              54,
+              57,
+              50,
+              52,
+              54,
+              64,
+              101,
+              120,
+              97,
+              109,
+              112,
+              108,
+              101,
+              46,
+              99,
+              111,
+              109,
+              34,
+              44,
+              34,
+              115,
+              97,
+              108,
+              97,
+              114,
+              105,
+              111,
+              95,
+              98,
+              97,
+              115,
+              101,
+              34,
+              58,
+              48,
+              125
+            ]
+          },
+          "cookie": [],
+          "responseTime": 17,
+          "responseSize": 233
+        },
+        "id": "ca0073e5-be36-40e3-b1f6-d92a6efad96f",
+        "assertions": [
+          {
+            "assertion": "HTTP 201",
+            "skipped": false
+          },
+          {
+            "assertion": "Usuario creado con el correo y salario enviados",
+            "skipped": false
+          }
+        ]
+      },
+      {
+        "cursor": {
+          "ref": "ef8ce9cc-bd40-4dc5-bde0-e311c87d2cfa",
+          "length": 13,
+          "cycles": 1,
+          "position": 10,
+          "iteration": 0,
+          "httpRequestId": "66785481-ca62-4d07-ae2e-9be308555835"
+        },
+        "item": {
+          "id": "58ca4b7f-cd40-4931-b247-f37032e2603b",
+          "name": "Salario igual a 15000000",
+          "request": {
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "usuarios"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombres\": \"Ana\",\n  \"apellidos\": \"Pérez\",\n  \"fecha_nacimiento\": \"1990-05-20\",\n  \"direccion\": \"Calle ficticia 1\",\n  \"telefono\": \"+573000000001\",\n  \"correo_electronico\": \"{{testEmail}}\",\n  \"salario_base\": 15000000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "id": "92d64f14-d9d7-418a-bd14-9c83ed234e1c",
+                "type": "text/javascript",
+                "exec": [
+                  "const id = pm.variables.replaceIn(\"{{$guid}}\");",
+                  "pm.variables.set(\"testEmail\", id + \"@example.com\");"
+                ],
+                "_lastExecutionId": "565f6929-5d3c-4a8f-bd3b-b0470d9cbc39"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "id": "6f32f677-b8b0-40e7-a48d-34ac23b1d1c4",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Usuario creado con el correo y salario enviados\", () => {",
+                  "  const response = pm.response.json();",
+                  "  const sent = JSON.parse(pm.variables.replaceIn(pm.request.body.raw));",
+                  "  pm.expect(response.id_usuario).to.be.a(\"number\").and.to.be.above(0);",
+                  "  pm.expect(response.correo_electronico).to.eql(sent.correo_electronico);",
+                  "  pm.expect(response.salario_base).to.eql(sent.salario_base);",
+                  "});"
+                ],
+                "_lastExecutionId": "5a22eecf-08f9-4b9c-8c84-5dcb41fa1732"
+              }
+            }
+          ]
+        },
+        "request": {
+          "url": {
+            "protocol": "http",
+            "port": "8080",
+            "path": [
+              "api",
+              "v1",
+              "usuarios"
+            ],
+            "host": [
+              "localhost"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "key": "User-Agent",
+              "value": "PostmanRuntime/7.39.1",
+              "system": true
+            },
+            {
+              "key": "Accept",
+              "value": "*/*",
+              "system": true
+            },
+            {
+              "key": "Cache-Control",
+              "value": "no-cache",
+              "system": true
+            },
+            {
+              "key": "Host",
+              "value": "localhost:8080",
+              "system": true
+            },
+            {
+              "key": "Accept-Encoding",
+              "value": "gzip, deflate, br",
+              "system": true
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive",
+              "system": true
+            },
+            {
+              "key": "Content-Length",
+              "value": "253",
+              "system": true
+            }
+          ],
+          "method": "POST",
+          "body": {
+            "mode": "raw",
+            "raw": "{\n  \"nombres\": \"Ana\",\n  \"apellidos\": \"Pérez\",\n  \"fecha_nacimiento\": \"1990-05-20\",\n  \"direccion\": \"Calle ficticia 1\",\n  \"telefono\": \"+573000000001\",\n  \"correo_electronico\": \"3ca449f4-948e-4dd7-ba1f-d3fb5b72210b@example.com\",\n  \"salario_base\": 15000000\n}",
+            "options": {
+              "raw": {
+                "language": "json"
+              }
+            }
+          }
+        },
+        "response": {
+          "id": "f012be5a-0c81-4c97-8b0b-315d040b7d6e",
+          "status": "Created",
+          "code": 201,
+          "header": [
+            {
+              "key": "Vary",
+              "value": "Origin"
+            },
+            {
+              "key": "Vary",
+              "value": "Access-Control-Request-Method"
+            },
+            {
+              "key": "Vary",
+              "value": "Access-Control-Request-Headers"
+            },
+            {
+              "key": "Content-Security-Policy",
+              "value": "default-src 'self'; frame-ancestors 'self'; form-action 'self'"
+            },
+            {
+              "key": "Strict-Transport-Security",
+              "value": "max-age=31536000; includeSubDomains; preload"
+            },
+            {
+              "key": "X-Content-Type-Options",
+              "value": "nosniff"
+            },
+            {
+              "key": "Server",
+              "value": ""
+            },
+            {
+              "key": "Cache-Control",
+              "value": "no-store"
+            },
+            {
+              "key": "Pragma",
+              "value": "no-cache"
+            },
+            {
+              "key": "Referrer-Policy",
+              "value": "strict-origin-when-cross-origin"
+            },
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "key": "Content-Length",
+              "value": "240"
+            },
+            {
+              "key": "Date",
+              "value": "Fri, 04 Dec 2026 05:26:26 GMT"
+            },
+            {
+              "key": "Keep-Alive",
+              "value": "timeout=60"
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive"
+            }
+          ],
+          "stream": {
+            "type": "Buffer",
+            "data": [
+              123,
+              34,
+              105,
+              100,
+              95,
+              117,
+              115,
+              117,
+              97,
+              114,
+              105,
+              111,
+              34,
+              58,
+              50,
+              50,
+              44,
+              34,
+              110,
+              111,
+              109,
+              98,
+              114,
+              101,
+              115,
+              34,
+              58,
+              34,
+              65,
+              110,
+              97,
+              34,
+              44,
+              34,
+              97,
+              112,
+              101,
+              108,
+              108,
+              105,
+              100,
+              111,
+              115,
+              34,
+              58,
+              34,
+              80,
+              195,
+              169,
+              114,
+              101,
+              122,
+              34,
+              44,
+              34,
+              102,
+              101,
+              99,
+              104,
+              97,
+              95,
+              110,
+              97,
+              99,
+              105,
+              109,
+              105,
+              101,
+              110,
+              116,
+              111,
+              34,
+              58,
+              34,
+              49,
+              57,
+              57,
+              48,
+              45,
+              48,
+              53,
+              45,
+              50,
+              48,
+              34,
+              44,
+              34,
+              100,
+              105,
+              114,
+              101,
+              99,
+              99,
+              105,
+              111,
+              110,
+              34,
+              58,
+              34,
+              67,
+              97,
+              108,
+              108,
+              101,
+              32,
+              102,
+              105,
+              99,
+              116,
+              105,
+              99,
+              105,
+              97,
+              32,
+              49,
+              34,
+              44,
+              34,
+              116,
+              101,
+              108,
+              101,
+              102,
+              111,
+              110,
+              111,
+              34,
+              58,
+              34,
+              43,
+              53,
+              55,
+              51,
+              48,
+              48,
+              48,
+              48,
+              48,
+              48,
+              48,
+              48,
+              49,
+              34,
+              44,
+              34,
+              99,
+              111,
+              114,
+              114,
+              101,
+              111,
+              95,
+              101,
+              108,
+              101,
+              99,
+              116,
+              114,
+              111,
+              110,
+              105,
+              99,
+              111,
+              34,
+              58,
+              34,
+              51,
+              99,
+              97,
+              52,
+              52,
+              57,
+              102,
+              52,
+              45,
+              57,
+              52,
+              56,
+              101,
+              45,
+              52,
+              100,
+              100,
+              55,
+              45,
+              98,
+              97,
+              49,
+              102,
+              45,
+              100,
+              51,
+              102,
+              98,
+              53,
+              98,
+              55,
+              50,
+              50,
+              49,
+              48,
+              98,
+              64,
+              101,
+              120,
+              97,
+              109,
+              112,
+              108,
+              101,
+              46,
+              99,
+              111,
+              109,
+              34,
+              44,
+              34,
+              115,
+              97,
+              108,
+              97,
+              114,
+              105,
+              111,
+              95,
+              98,
+              97,
+              115,
+              101,
+              34,
+              58,
+              49,
+              53,
+              48,
+              48,
+              48,
+              48,
+              48,
+              48,
+              125
+            ]
+          },
+          "cookie": [],
+          "responseTime": 14,
+          "responseSize": 240
+        },
+        "id": "58ca4b7f-cd40-4931-b247-f37032e2603b",
+        "assertions": [
+          {
+            "assertion": "HTTP 201",
+            "skipped": false
+          },
+          {
+            "assertion": "Usuario creado con el correo y salario enviados",
+            "skipped": false
+          }
+        ]
+      },
+      {
+        "cursor": {
+          "ref": "7137c793-4db4-409c-932e-234516004910",
+          "length": 13,
+          "cycles": 1,
+          "position": 11,
+          "iteration": 0,
+          "httpRequestId": "059715b2-a227-4452-a98f-7ffc9e300dd2"
+        },
+        "item": {
+          "id": "88b4286f-08de-4a92-80f5-5f8e6a512adb",
+          "name": "Salario no numérico",
+          "request": {
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "usuarios"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombres\": \"Ana\",\n  \"apellidos\": \"Pérez\",\n  \"fecha_nacimiento\": \"1990-05-20\",\n  \"direccion\": \"Calle ficticia 1\",\n  \"telefono\": \"+573000000001\",\n  \"correo_electronico\": \"{{testEmail}}\",\n  \"salario_base\": \"1000\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "id": "7d4899cc-b826-4825-b8e2-d1ed0a39d939",
+                "type": "text/javascript",
+                "exec": [
+                  "const id = pm.variables.replaceIn(\"{{$guid}}\");",
+                  "pm.variables.set(\"testEmail\", id + \"@example.com\");"
+                ],
+                "_lastExecutionId": "1072e44e-4153-4bf3-8c7b-b282260a5a3d"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "id": "d29f1b83-660b-4025-ad25-5627eaa905b8",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Error de API controlado\", () => {",
+                  "  const error = pm.response.json();",
+                  "  pm.expect(error.status).to.eql(400);",
+                  "  pm.expect(error.detail).to.include(\"formato de un campo\");",
+                  "  pm.expect(error).not.to.have.property(\"trace\");",
+                  "});"
+                ],
+                "_lastExecutionId": "b4fad29d-7fd3-4bbf-a174-1c90acf42ad2"
+              }
+            }
+          ]
+        },
+        "request": {
+          "url": {
+            "protocol": "http",
+            "port": "8080",
+            "path": [
+              "api",
+              "v1",
+              "usuarios"
+            ],
+            "host": [
+              "localhost"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "key": "User-Agent",
+              "value": "PostmanRuntime/7.39.1",
+              "system": true
+            },
+            {
+              "key": "Accept",
+              "value": "*/*",
+              "system": true
+            },
+            {
+              "key": "Cache-Control",
+              "value": "no-cache",
+              "system": true
+            },
+            {
+              "key": "Host",
+              "value": "localhost:8080",
+              "system": true
+            },
+            {
+              "key": "Accept-Encoding",
+              "value": "gzip, deflate, br",
+              "system": true
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive",
+              "system": true
+            },
+            {
+              "key": "Content-Length",
+              "value": "251",
+              "system": true
+            }
+          ],
+          "method": "POST",
+          "body": {
+            "mode": "raw",
+            "raw": "{\n  \"nombres\": \"Ana\",\n  \"apellidos\": \"Pérez\",\n  \"fecha_nacimiento\": \"1990-05-20\",\n  \"direccion\": \"Calle ficticia 1\",\n  \"telefono\": \"+573000000001\",\n  \"correo_electronico\": \"d41f64d9-18d1-43cd-a176-675e11eeb994@example.com\",\n  \"salario_base\": \"1000\"\n}",
+            "options": {
+              "raw": {
+                "language": "json"
+              }
+            }
+          }
+        },
+        "response": {
+          "id": "97aca95b-02ce-427f-b8b1-731cf5394766",
+          "status": "Bad Request",
+          "code": 400,
+          "header": [
+            {
+              "key": "Vary",
+              "value": "Origin"
+            },
+            {
+              "key": "Vary",
+              "value": "Access-Control-Request-Method"
+            },
+            {
+              "key": "Vary",
+              "value": "Access-Control-Request-Headers"
+            },
+            {
+              "key": "Content-Security-Policy",
+              "value": "default-src 'self'; frame-ancestors 'self'; form-action 'self'"
+            },
+            {
+              "key": "Strict-Transport-Security",
+              "value": "max-age=31536000; includeSubDomains; preload"
+            },
+            {
+              "key": "X-Content-Type-Options",
+              "value": "nosniff"
+            },
+            {
+              "key": "Server",
+              "value": ""
+            },
+            {
+              "key": "Cache-Control",
+              "value": "no-store"
+            },
+            {
+              "key": "Pragma",
+              "value": "no-cache"
+            },
+            {
+              "key": "Referrer-Policy",
+              "value": "strict-origin-when-cross-origin"
+            },
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            },
+            {
+              "key": "Transfer-Encoding",
+              "value": "chunked"
+            },
+            {
+              "key": "Date",
+              "value": "Fri, 04 Dec 2026 05:26:26 GMT"
+            },
+            {
+              "key": "Connection",
+              "value": "close"
+            }
+          ],
+          "stream": {
+            "type": "Buffer",
+            "data": [
+              123,
+              34,
+              100,
+              101,
+              116,
+              97,
+              105,
+              108,
+              34,
+              58,
+              34,
+              69,
+              108,
+              32,
+              99,
+              117,
+              101,
+              114,
+              112,
+              111,
+              32,
+              74,
+              83,
+              79,
+              78,
+              32,
+              111,
+              32,
+              101,
+              108,
+              32,
+              102,
+              111,
+              114,
+              109,
+              97,
+              116,
+              111,
+              32,
+              100,
+              101,
+              32,
+              117,
+              110,
+              32,
+              99,
+              97,
+              109,
+              112,
+              111,
+              32,
+              101,
+              115,
+              32,
+              105,
+              110,
+              118,
+              195,
+              161,
+              108,
+              105,
+              100,
+              111,
+              34,
+              44,
+              34,
+              105,
+              110,
+              115,
+              116,
+              97,
+              110,
+              99,
+              101,
+              34,
+              58,
+              34,
+              47,
+              97,
+              112,
+              105,
+              47,
+              118,
+              49,
+              47,
+              117,
+              115,
+              117,
+              97,
+              114,
+              105,
+              111,
+              115,
+              34,
+              44,
+              34,
+              115,
+              116,
+              97,
+              116,
+              117,
+              115,
+              34,
+              58,
+              52,
+              48,
+              48,
+              44,
+              34,
+              116,
+              105,
+              116,
+              108,
+              101,
+              34,
+              58,
+              34,
+              66,
+              97,
+              100,
+              32,
+              82,
+              101,
+              113,
+              117,
+              101,
+              115,
+              116,
+              34,
+              125
+            ]
+          },
+          "cookie": [],
+          "responseTime": 8,
+          "responseSize": 130
+        },
+        "id": "88b4286f-08de-4a92-80f5-5f8e6a512adb",
+        "assertions": [
+          {
+            "assertion": "HTTP 400",
+            "skipped": false
+          },
+          {
+            "assertion": "Error de API controlado",
+            "skipped": false
+          }
+        ]
+      },
+      {
+        "cursor": {
+          "ref": "a169eef5-69a7-404b-be07-254c789da7df",
+          "length": 13,
+          "cycles": 1,
+          "position": 12,
+          "iteration": 0,
+          "httpRequestId": "3f340f9a-ea6e-41a9-a0c3-6371e90db8a4"
+        },
+        "item": {
+          "id": "ecb2c3e7-4abb-4911-8ae2-178c365d3144",
+          "name": "JSON inválido",
+          "request": {
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "usuarios"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nombres\":",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "id": "96f398b9-9454-4397-8b9e-9e1c915efa3c",
+                "type": "text/javascript",
+                "exec": [
+                  "const id = pm.variables.replaceIn(\"{{$guid}}\");",
+                  "pm.variables.set(\"testEmail\", id + \"@example.com\");"
+                ],
+                "_lastExecutionId": "0e49d9ec-a9a6-4277-86ae-eb7fcca3afd9"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "id": "16b9089d-5b52-4845-a6ab-88c802010aaa",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Error de API controlado\", () => {",
+                  "  const error = pm.response.json();",
+                  "  pm.expect(error.status).to.eql(400);",
+                  "  pm.expect(error.detail).to.include(\"cuerpo JSON\");",
+                  "  pm.expect(error).not.to.have.property(\"trace\");",
+                  "});"
+                ],
+                "_lastExecutionId": "87cc78a6-6809-499f-9c94-fa8aab646b57"
+              }
+            }
+          ]
+        },
+        "request": {
+          "url": {
+            "protocol": "http",
+            "port": "8080",
+            "path": [
+              "api",
+              "v1",
+              "usuarios"
+            ],
+            "host": [
+              "localhost"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "key": "User-Agent",
+              "value": "PostmanRuntime/7.39.1",
+              "system": true
+            },
+            {
+              "key": "Accept",
+              "value": "*/*",
+              "system": true
+            },
+            {
+              "key": "Cache-Control",
+              "value": "no-cache",
+              "system": true
+            },
+            {
+              "key": "Host",
+              "value": "localhost:8080",
+              "system": true
+            },
+            {
+              "key": "Accept-Encoding",
+              "value": "gzip, deflate, br",
+              "system": true
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive",
+              "system": true
+            },
+            {
+              "key": "Content-Length",
+              "value": "11",
+              "system": true
+            }
+          ],
+          "method": "POST",
+          "body": {
+            "mode": "raw",
+            "raw": "{\"nombres\":",
+            "options": {
+              "raw": {
+                "language": "json"
+              }
+            }
+          }
+        },
+        "response": {
+          "id": "c59f67af-c557-4285-98c5-62c901f647cf",
+          "status": "Bad Request",
+          "code": 400,
+          "header": [
+            {
+              "key": "Vary",
+              "value": "Origin"
+            },
+            {
+              "key": "Vary",
+              "value": "Access-Control-Request-Method"
+            },
+            {
+              "key": "Vary",
+              "value": "Access-Control-Request-Headers"
+            },
+            {
+              "key": "Content-Security-Policy",
+              "value": "default-src 'self'; frame-ancestors 'self'; form-action 'self'"
+            },
+            {
+              "key": "Strict-Transport-Security",
+              "value": "max-age=31536000; includeSubDomains; preload"
+            },
+            {
+              "key": "X-Content-Type-Options",
+              "value": "nosniff"
+            },
+            {
+              "key": "Server",
+              "value": ""
+            },
+            {
+              "key": "Cache-Control",
+              "value": "no-store"
+            },
+            {
+              "key": "Pragma",
+              "value": "no-cache"
+            },
+            {
+              "key": "Referrer-Policy",
+              "value": "strict-origin-when-cross-origin"
+            },
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            },
+            {
+              "key": "Transfer-Encoding",
+              "value": "chunked"
+            },
+            {
+              "key": "Date",
+              "value": "Fri, 04 Dec 2026 05:26:26 GMT"
+            },
+            {
+              "key": "Connection",
+              "value": "close"
+            }
+          ],
+          "stream": {
+            "type": "Buffer",
+            "data": [
+              123,
+              34,
+              100,
+              101,
+              116,
+              97,
+              105,
+              108,
+              34,
+              58,
+              34,
+              69,
+              108,
+              32,
+              99,
+              117,
+              101,
+              114,
+              112,
+              111,
+              32,
+              74,
+              83,
+              79,
+              78,
+              32,
+              111,
+              32,
+              101,
+              108,
+              32,
+              102,
+              111,
+              114,
+              109,
+              97,
+              116,
+              111,
+              32,
+              100,
+              101,
+              32,
+              117,
+              110,
+              32,
+              99,
+              97,
+              109,
+              112,
+              111,
+              32,
+              101,
+              115,
+              32,
+              105,
+              110,
+              118,
+              195,
+              161,
+              108,
+              105,
+              100,
+              111,
+              34,
+              44,
+              34,
+              105,
+              110,
+              115,
+              116,
+              97,
+              110,
+              99,
+              101,
+              34,
+              58,
+              34,
+              47,
+              97,
+              112,
+              105,
+              47,
+              118,
+              49,
+              47,
+              117,
+              115,
+              117,
+              97,
+              114,
+              105,
+              111,
+              115,
+              34,
+              44,
+              34,
+              115,
+              116,
+              97,
+              116,
+              117,
+              115,
+              34,
+              58,
+              52,
+              48,
+              48,
+              44,
+              34,
+              116,
+              105,
+              116,
+              108,
+              101,
+              34,
+              58,
+              34,
+              66,
+              97,
+              100,
+              32,
+              82,
+              101,
+              113,
+              117,
+              101,
+              115,
+              116,
+              34,
+              125
+            ]
+          },
+          "cookie": [],
+          "responseTime": 11,
+          "responseSize": 130
+        },
+        "id": "ecb2c3e7-4abb-4911-8ae2-178c365d3144",
+        "assertions": [
+          {
+            "assertion": "HTTP 400",
+            "skipped": false
+          },
+          {
+            "assertion": "Error de API controlado",
+            "skipped": false
+          }
+        ]
+      }
+    ],
+    "transfers": {
+      "responseTotal": 2147
+    },
+    "failures": [],
+    "error": null
+  }
+}
